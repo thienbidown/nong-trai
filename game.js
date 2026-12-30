@@ -1,0 +1,192 @@
+const $=s=>document.querySelector(s), all=s=>document.querySelectorAll(s);
+const cv=$('#c'), g=cv.getContext('2d');
+const img=n=>{const i=new Image;i.src=`assets/${n}.png`;return i};
+const CATS=['meo_den_spritesheet_32','meo_den_trang_spritesheet_32','meo_tam_the_spritesheet_32','meo_trang'];
+const NAMES=['Mèo đen, đất cờ đỏ','Mèo đen trắng, đất cờ xanh','Mèo tam thể, đất cờ vàng','Mèo trắng, đất cờ tím'];
+const IM={lake:img('map_ho_guom'),street:img('map_pho'),ufo:img('meo_ufo_xanhla_64x144'),soil:img('dat'),crop:img('cay'),cats:CATS.map(img)};
+const SEEDS=[{n:'xà lách',buy:2,time:60,get:[1,1],sell:5},{n:'dưa chuột',buy:5,time:180,get:[2,3],sell:7},{n:'cà chua',buy:10,time:300,get:[2,3],sell:15}];
+const FARM=[[488,380],[1332,380],[488,1010],[1332,1010]], START=[[700,620],[1540,620],[700,1240],[1540,1240]], SHOP=[1120,865];
+// vùng đi được: các đảo (chữ nhật) và cầu (đoạn thẳng)
+const RECT=[[450,320,945,660],[1290,320,1790,660],[450,950,955,1290],[1290,950,1790,1290],[992,835,1250,920],[992,705,1030,920],[1212,705,1250,920]];
+const BRIDGE=[[890,630,1012,720],[1350,630,1228,720],[890,975,1012,893],[1350,975,1228,893]];
+const sb=CFG.url?supabase.createClient(CFG.url,CFG.key):null;
+const P={x:0,y:0,map:'lake',face:1,moving:false}, keys={}, others={}, farms={};
+let uid,cat,me,ride=null,slash=0,last=0,timer;
+
+// Âm thanh
+const snd=(f,vol,loop)=>{const a=new Audio(`assets/${f}`);a.volume=vol;a.loop=!!loop;return a};
+const bgm=snd('nhac_nen.mp3',.35,true), buoc=snd('di_bo.wav',.7,true), bam=snd('tuong_tac.wav',.8);
+const phat=a=>a.play().catch(()=>{});
+// trình duyệt chỉ cho phát nhạc sau khi người chơi đã chạm hoặc bấm phím
+const moNhac=()=>{if(bgm.paused&&!document.hidden)phat(bgm)};
+addEventListener('pointerup',moNhac);addEventListener('keydown',moNhac);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){bgm.pause();buoc.pause()}else moNhac()});
+
+function modal(h){$('#modal').hidden=!h;$('#modal').innerHTML=h||''}
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(timer);timer=setTimeout(()=>e.hidden=true,2000)}
+function menu(title,rows,close='Đóng'){
+  modal(`<h3>${title}</h3>`+rows.map(([t,,off],i)=>`<button data-i="${i}" ${off?'disabled':''}>${t}</button>`).join('')+`<button id="x">${close}</button>`);
+  all('[data-i]').forEach(b=>b.onclick=()=>rows[b.dataset.i][1]());$('#x').onclick=()=>modal();
+}
+
+async function start(){
+  if(!sb){uid='offline';return load()}
+  const {data}=await sb.auth.getSession();
+  if(data.session){uid=data.session.user.id;return load()}
+  modal('<h2>Nông trại Hồ Gươm</h2><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Mật khẩu (từ 6 ký tự)"><button id="in">Đăng nhập</button><button id="up">Tạo tài khoản</button><p id="err"></p>');
+  const go=async f=>{
+    const {data,error}=await sb.auth[f]({email:$('#em').value,password:$('#pw').value});
+    if(error||!data.session)return $('#err').textContent=error?error.message:'Cần tắt Confirm email trong Supabase';
+    uid=data.user.id;load();
+  };
+  $('#in').onclick=()=>go('signInWithPassword');$('#up').onclick=()=>go('signUp');
+}
+async function load(){
+  let rows;
+  if(sb){const r=await sb.from('players').select();if(r.error)return modal('Lỗi: '+r.error.message);rows=r.data}
+  else try{rows=JSON.parse(localStorage.getItem('farm2')||'[]')}catch(e){rows=[]}
+  rows.forEach(r=>farms[r.cat]=r.data);
+  const mine=rows.find(r=>r.user_id==uid);
+  if(mine)return play(mine.cat,mine.data);
+  modal('<h3>Chọn mèo của bạn</h3>'+CATS.map((c,i)=>`<button data-c="${i}" ${farms[i]?'disabled':''}><div class="av" style="background-image:url(assets/${c}.png)"></div>${NAMES[i]}</button>`).join('')+(rows.length>3?'<p>Nông trại đã đủ 4 người.</p>':''));
+  all('[data-c]').forEach(b=>b.onclick=async()=>{
+    const i=+b.dataset.c, d={xu:50,tiles:5,crops:{},seeds:[5,0,0],items:[0,0,0]};
+    if(sb){const {error}=await sb.from('players').insert({user_id:uid,cat:i,data:d});if(error)return load()}
+    play(i,d);if(!sb)save();
+  });
+}
+function play(c,d){
+  cat=c;me=farms[c]=d;[P.x,P.y]=START[c];modal();$('#hud').hidden=$('#ui').hidden=false;hud();
+  if(sb){
+    const ch=sb.channel('farm');
+    ch.on('broadcast',{event:'p'},({payload:p})=>others[p.cat]={...p,at:Date.now()})
+      .on('postgres_changes',{event:'*',schema:'public',table:'players'},({new:r})=>{if(r.cat!==undefined&&r.cat!=cat)farms[r.cat]=r.data})
+      .subscribe(s=>{if(s=='SUBSCRIBED')setInterval(()=>ch.send({type:'broadcast',event:'p',payload:{cat,...P}}),150)});
+  }
+  requestAnimationFrame(loop);
+}
+const hud=()=>$('#xu').textContent=me.xu;
+async function save(){
+  hud();
+  if(!sb){try{localStorage.setItem('farm2',JSON.stringify([{user_id:uid,cat,data:me}]))}catch(e){toast('Máy không cho lưu, thoát game sẽ mất tiến trình')}return}
+  const {error}=await sb.from('players').update({data:me}).eq('user_id',uid);
+  if(error)toast('Chưa lưu được, hãy kiểm tra mạng');
+}
+
+const prog=c=>Math.min(1,(Date.now()-c.at+c.b)/(SEEDS[c.t].time*1000));
+const tile=(c,i)=>[FARM[c][0]+i%10*42,FARM[c][1]+(i/10|0)*44];
+const canWater=c=>c&&prog(c)<1&&!(c.w&1<<(prog(c)*4|0));
+function near(){
+  let best=-1,dist=34;
+  if(P.map=='lake')for(let i=0;i<me.tiles;i++){const [x,y]=tile(cat,i),d=Math.hypot(P.x-x-16,P.y-y-16);if(d<dist){dist=d;best=i}}
+  return best;
+}
+const busy=()=>ride||!$('#modal').hidden;
+function water(){
+  const c=me.crops[near()];if(busy()||!c)return;
+  if(!canWater(c))return toast(prog(c)<1?'Giai đoạn này đã tưới rồi':'Cây đã lớn, thu hoạch thôi');
+  c.w|=1<<(prog(c)*4|0);c.b+=SEEDS[c.t].time*100;toast('Đã tưới, cây lớn nhanh thêm 10%');save();
+}
+function act(){
+  bam.currentTime=0;phat(bam);
+  if(busy()||P.map!='lake')return;
+  if(Math.hypot(P.x-SHOP[0],P.y-SHOP[1])<75)return shop();
+  const i=near();if(i<0)return toast('Lại gần thửa ruộng hoặc Tháp Rùa');
+  const c=me.crops[i];
+  if(!c)return menu('Gieo hạt gì?',SEEDS.map((s,t)=>[`${s.n} (còn ${me.seeds[t]} hạt)`,()=>{me.seeds[t]--;me.crops[i]={t,at:Date.now(),b:0,w:0};modal();save()},!me.seeds[t]]));
+  const s=SEEDS[c.t];
+  if(prog(c)<1)return toast(`${s.n}: còn ${Math.ceil((1-prog(c))*s.time)} giây`);
+  const n=s.get[0]+Math.random()*(s.get[1]-s.get[0]+1)|0;
+  me.items[c.t]+=n;delete me.crops[i];toast(`+${n} ${s.n}`);save();
+}
+function shop(){
+  const price=30+10*(me.tiles-5);
+  const broke=me.xu<2&&![...me.seeds,...me.items].some(Boolean)&&!Object.keys(me.crops).length;
+  const deal=(cost,f)=>()=>{me.xu-=cost;f();save();shop()};
+  menu(`Cửa hàng Tháp Rùa: ${me.xu} xu`,[
+    [`Mua thửa ruộng (${me.tiles}/50): ${price} xu`,deal(price,()=>me.tiles++),me.tiles>=50||me.xu<price],
+    ...SEEDS.map((s,t)=>[`Mua hạt ${s.n}: ${s.buy} xu (có ${me.seeds[t]})`,deal(s.buy,()=>me.seeds[t]++),me.xu<s.buy]),
+    ...SEEDS.map((s,t)=>[`Bán ${me.items[t]} ${s.n}: được ${me.items[t]*s.sell} xu`,deal(-me.items[t]*s.sell,()=>me.items[t]=0),!me.items[t]]),
+    ...(broke?[['Nhận 1 hạt xà lách miễn phí',deal(0,()=>me.seeds[0]++)]]:[])
+  ]);
+}
+
+function walk(x,y){
+  if(P.map=='street')return x>16&&x<624&&y>245&&y<302;
+  return RECT.some(([a,b,c,d])=>x>=a&&x<=c&&y>=b&&y<=d)||BRIDGE.some(([a,b,c,d])=>{
+    const t=Math.max(0,Math.min(1,((x-a)*(c-a)+(y-b)*(d-b))/((c-a)**2+(d-b)**2)));
+    return Math.hypot(x-a-t*(c-a),y-b-t*(d-b))<30});
+}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+// UFO: mỗi nửa 2,8s gồm bay tới, hút/thả mèo, bay đi
+function ufo(){
+  if(!ride)return {lift:0,show:true};
+  let s=(performance.now()-ride.t)/1000;
+  if(s>=2.8&&!ride.done){ride.done=true;P.map=P.map=='lake'?'street':'lake';[P.x,P.y]=P.map=='lake'?START[cat]:[320,275]}
+  if(s>=5.6){ride=null;return {lift:0,show:true}}
+  const down=s>=2.8, u=s%2.8, k=u<.8?1-u/.8:u>2?(u-2)/.8:0, b=clamp((u-.8)/1.2,0,1);
+  return {x:P.x-32+(u>2?1:-1)*k*300,y:P.y-138-k*250,lift:(down?1-b:b)*105,show:down?u>.8:u<2};
+}
+function drawCat(p,c,lift=0){
+  const row=p.moving?(p.face<0?2:1):0, f=Math.floor(Date.now()/(p.moving?110:260))%6;
+  g.drawImage(IM.cats[c],f*32,row*32,32,32,Math.round(p.x-16),Math.round(p.y-30-lift),32,32);
+}
+function draw(){
+  const lake=P.map=='lake', mw=lake?2240:640, mh=lake?1600:360;
+  const u=ufo();
+  const W=cv.width,H=cv.height,z=Math.max(H/360,W/mw);
+  const cx=clamp(P.x-W/z/2,0,mw-W/z), cy=clamp(P.y-H/z/2,0,mh-H/z);
+  g.setTransform(1,0,0,1,0,0);g.fillStyle='#bfe6ff';g.fillRect(0,0,W,H);
+  g.setTransform(z,0,0,z,-cx*z,-cy*z);g.imageSmoothingEnabled=false;
+  g.drawImage(IM[P.map],0,0);
+  if(lake){
+    for(const c in farms)for(let i=0;i<farms[c].tiles;i++){
+      const [x,y]=tile(c,i),p=farms[c].crops[i];
+      g.drawImage(IM.soil,x,y,32,32);
+      if(p){const stage=prog(p)>=1?3:prog(p)*3|0;g.drawImage(IM.crop,stage*16,p.t*16,16,16,x,y-6,32,32);
+        if(c==cat&&canWater(p)){g.fillStyle='#8fe3ff';g.fillRect(x+24,y-6,4,6)}}
+    }
+    g.font='18px VT323';g.textAlign='center';g.fillStyle='#f5d9a0';g.fillRect(1090,848,60,18);g.fillStyle='#4a2c17';g.fillText('Cửa hàng',1120,862);
+    const i=near();if(i>=0){g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(...tile(cat,i),32,32)}
+  }
+  for(const c in others){const o=others[c];if(o.map==P.map&&Date.now()-o.at<3000)drawCat(o,c)}
+  if(u.show)drawCat(P,cat,u.lift);
+  if(Date.now()-slash<180){g.fillStyle='#fff';for(let j=0;j<3;j++)for(let k=0;k<6;k++)g.fillRect(P.x+P.face*(14+k*2+j*5),P.y-24+k*3,3,3)}
+  if(ride)g.drawImage(IM.ufo,u.x,u.y);
+}
+function loop(t){
+  const dt=Math.min(.05,(t-last)/1000);last=t;
+  let dx=!!keys.r-!!keys.l, dy=!!keys.d-!!keys.u;
+  if(busy())dx=dy=0;
+  P.moving=!!(dx||dy);if(dx)P.face=dx;
+  const s=110*dt/(dx&&dy?1.41:1);
+  if(dx&&walk(P.x+dx*s,P.y))P.x+=dx*s;
+  if(dy&&walk(P.x,P.y+dy*s))P.y+=dy*s;
+  if(!P.moving){if(!buoc.paused){buoc.pause();buoc.currentTime=0}}else if(buoc.paused)phat(buoc);
+  draw();
+  const c=me.crops[near()];
+  $('#water').hidden=!!ride||!c||prog(c)>=1;$('#water').style.opacity=canWater(c)?1:.45;
+  requestAnimationFrame(loop);
+}
+
+all('[data-k]').forEach(b=>{
+  const k=b.dataset.k;
+  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[k]=1};
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[k]=0;
+});
+const attack=()=>{if(!busy())slash=Date.now()};
+$('#atk').onclick=attack;$('#use').onclick=act;$('#water').onclick=water;
+$('#map').onclick=()=>{if(!ride)menu(`Đi sang ${P.map=='lake'?'phố':'hồ Gươm'}?`,[['Đồng ý',()=>{modal();ride={t:performance.now()}}]],'Ở lại')};
+const KEY={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r'};
+onkeydown=e=>{if(!me||e.target.tagName=='INPUT')return;if(KEY[e.key])keys[KEY[e.key]]=1;if(e.key=='e')act();if(e.key=='q')water();if(e.key==' ')attack()};
+onkeyup=e=>{if(KEY[e.key])keys[KEY[e.key]]=0};
+onresize=()=>{cv.width=innerWidth;cv.height=innerHeight};onresize();
+// Chặn menu hiện ra khi đè lâu (trừ ô nhập email/mật khẩu)
+for(const ev of ['contextmenu','dragstart','selectstart'])addEventListener(ev,e=>{if(e.target.tagName!='INPUT')e.preventDefault()});
+// Chạm vào màn hình là vào toàn màn hình, khóa ngang (trình duyệt bắt buộc phải có thao tác chạm)
+addEventListener('pointerup',async e=>{
+  const el=document.documentElement;
+  if(e.pointerType=='mouse'||e.target.tagName=='INPUT'||document.fullscreenElement||!el.requestFullscreen)return;
+  try{await el.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch(err){}
+});
+start();
