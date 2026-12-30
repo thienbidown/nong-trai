@@ -15,7 +15,7 @@ let uid,cat,me,ride=null,slash=0,last=0,timer;
 
 // Âm thanh
 const snd=(f,vol,loop)=>{const a=new Audio(`assets/${f}`);a.volume=vol;a.loop=!!loop;return a};
-const bgm=snd('nhac_nen.mp3',.35,true), buoc=snd('di_bo.wav',.7,true), bam=snd('tuong_tac.wav',.8);
+const bgm=snd('nhac_nen.mp3',.35,true), buoc=snd('di_bo.wav',.25,true), bam=snd('tuong_tac.wav',.8);
 const phat=a=>a.play().catch(()=>{});
 // trình duyệt chỉ cho phát nhạc sau khi người chơi đã chạm hoặc bấm phím
 const moNhac=()=>{if(bgm.paused&&!document.hidden)phat(bgm)};
