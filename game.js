@@ -10,7 +10,7 @@ const FARM=[[488,380],[1332,380],[488,1010],[1332,1010]], START=[[700,620],[1540
 const RECT=[[450,320,945,660],[1290,320,1790,660],[450,950,955,1290],[1290,950,1790,1290],[992,835,1250,920],[992,705,1030,920],[1212,705,1250,920]];
 const BRIDGE=[[890,630,1012,720],[1350,630,1228,720],[890,975,1012,893],[1350,975,1228,893]];
 const sb=CFG.url?supabase.createClient(CFG.url,CFG.key):null;
-const P={x:0,y:0,map:'lake',face:1,moving:false}, keys={}, others={}, farms={};
+const P={x:0,y:0,map:'lake',face:1,moving:false}, keys={}, joy={x:0,y:0}, others={}, farms={};
 let uid,cat,me,ride=null,slash=0,last=0,timer;
 
 // Âm thanh
@@ -32,7 +32,12 @@ function menu(title,rows,close='Đóng'){
 async function start(){
   if(!sb){uid='offline';return load()}
   const {data}=await sb.auth.getSession();
-  if(data.session){uid=data.session.user.id;return load()}
+  if(data.session){
+    // tài khoản đã bị xóa trên Supabase mà máy còn nhớ phiên cũ thì đăng xuất
+    const {error}=await sb.auth.getUser();
+    if(error&&error.status>=400&&error.status<500)await sb.auth.signOut({scope:'local'});
+    else{uid=data.session.user.id;return load()}
+  }
   modal('<h3>Nông trại Hồ Gươm</h3><input id="tk" placeholder="Tên tài khoản" maxlength="16" autocapitalize="off" autocomplete="username" spellcheck="false"><input id="pw" type="password" placeholder="Mật khẩu (từ 6 ký tự)"><button id="in">Đăng nhập</button><button id="up">Tạo tài khoản</button><p id="err"></p>');
   const bao=t=>$('#err').textContent=t;
   const go=async f=>{
@@ -50,6 +55,7 @@ async function start(){
   };
   $('#in').onclick=()=>go('signInWithPassword');$('#up').onclick=()=>go('signUp');
 }
+async function dangXuat(){await sb.auth.signOut({scope:'local'});location.reload()}
 async function load(){
   let rows;
   if(sb){const r=await sb.from('players').select();if(r.error)return modal('Lỗi: '+r.error.message);rows=r.data}
@@ -57,10 +63,17 @@ async function load(){
   rows.forEach(r=>farms[r.cat]=r.data);
   const mine=rows.find(r=>r.user_id==uid);
   if(mine)return play(mine.cat,mine.data);
-  modal('<h3>Chọn mèo của bạn</h3>'+CATS.map((c,i)=>`<button data-c="${i}" ${farms[i]?'disabled':''}><div class="av" style="background-image:url(assets/${c}.png)"></div>${NAMES[i]}</button>`).join('')+(rows.length>3?'<p>Nông trại đã đủ 4 người.</p>':''));
+  modal('<h3>Chọn mèo của bạn</h3>'+CATS.map((c,i)=>`<button data-c="${i}" ${farms[i]?'disabled':''}><div class="av" style="background-image:url(assets/${c}.png)"></div>${NAMES[i]}</button>`).join('')+(rows.length>3?'<p>Nông trại đã đủ 4 người.</p>':'')+(sb?'<button id="out">Đăng xuất</button>':''));
+  if(sb)$('#out').onclick=dangXuat;
   all('[data-c]').forEach(b=>b.onclick=async()=>{
     const i=+b.dataset.c, d={xu:50,tiles:5,crops:{},seeds:[5,0,0],items:[0,0,0]};
-    if(sb){const {error}=await sb.from('players').insert({user_id:uid,cat:i,data:d});if(error)return load()}
+    if(sb){
+      const {error}=await sb.from('players').insert({user_id:uid,cat:i,data:d});
+      if(error){
+        if(error.code=='23503')return dangXuat();
+        toast(error.code=='23505'?'Mèo này vừa có người chọn':'Lỗi: '+error.message);return load();
+      }
+    }
     play(i,d);if(!sb)save();
   });
 }
@@ -165,10 +178,10 @@ function draw(){
 }
 function loop(t){
   const dt=Math.min(.05,(t-last)/1000);last=t;
-  let dx=!!keys.r-!!keys.l, dy=!!keys.d-!!keys.u;
+  let dx=joy.x||!!keys.r-!!keys.l, dy=joy.y||!!keys.d-!!keys.u;
   if(busy())dx=dy=0;
-  P.moving=!!(dx||dy);if(dx)P.face=dx;
-  const s=110*dt/(dx&&dy?1.41:1);
+  P.moving=!!(dx||dy);if(Math.abs(dx)>.2)P.face=Math.sign(dx);
+  const s=110*dt/Math.max(1,Math.hypot(dx,dy));
   if(dx&&walk(P.x+dx*s,P.y))P.x+=dx*s;
   if(dy&&walk(P.x,P.y+dy*s))P.y+=dy*s;
   if(!P.moving){if(!buoc.paused){buoc.pause();buoc.currentTime=0}}else if(buoc.paused)phat(buoc);
@@ -178,11 +191,20 @@ function loop(t){
   requestAnimationFrame(loop);
 }
 
-all('[data-k]').forEach(b=>{
-  const k=b.dataset.k;
-  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[k]=1};
-  b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[k]=0;
-});
+// Cần điều khiển: kéo nút tròn về hướng muốn đi, kéo càng xa đi càng nhanh (tối đa bằng tốc độ cũ)
+const R=45; let ngon=null;
+function keo(e){
+  const r=$('#joy').getBoundingClientRect();
+  let x=e.clientX-r.left-r.width/2, y=e.clientY-r.top-r.height/2;
+  const d=Math.hypot(x,y); if(d>R){x*=R/d;y*=R/d}
+  $('#nut').style.transform=`translate(${x}px,${y}px)`;
+  const chet=Math.hypot(x,y)<10; joy.x=chet?0:x/R; joy.y=chet?0:y/R;
+}
+function tha(e){if(e.pointerId!==ngon)return;ngon=null;joy.x=joy.y=0;$('#nut').style.transform=''}
+const can=$('#joy');
+can.onpointerdown=e=>{if(ngon!==null)return;ngon=e.pointerId;can.setPointerCapture(ngon);keo(e)};
+can.onpointermove=e=>{if(e.pointerId===ngon)keo(e)};
+can.onpointerup=can.onpointercancel=can.onlostpointercapture=tha;
 const attack=()=>{if(!busy())slash=Date.now()};
 $('#atk').onclick=attack;$('#use').onclick=act;$('#water').onclick=water;
 $('#map').onclick=()=>{if(!ride)menu(`Đi sang ${P.map=='lake'?'phố':'hồ Gươm'}?`,[['Đồng ý',()=>{modal();ride={t:performance.now()}}]],'Ở lại')};

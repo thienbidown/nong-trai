@@ -18,7 +18,8 @@ button{-webkit-tap-highlight-color:transparent;touch-action:none}
 .box{background:#f5d9a0;border:4px solid #7a4a24;box-shadow:0 4px #0005;padding:6px 12px}
 #hud{position:fixed;top:8px;left:8px;display:flex;gap:10px;align-items:center}
 #hud .box{display:flex;gap:8px;align-items:center}
-#pad .b{position:fixed}
+#joy{position:fixed;left:24px;bottom:24px;width:150px;height:150px;border-radius:50%;background:#f5d9a099;border:5px solid #7a4a24;box-shadow:0 4px #0005;touch-action:none;cursor:pointer}
+#nut{position:absolute;left:38px;top:38px;width:64px;height:64px;border-radius:50%;background:#f5d9a0;border:5px solid #7a4a24;box-shadow:inset 0 -6px #c99a5b;pointer-events:none}
 #act{position:fixed;right:14px;bottom:14px;display:flex;gap:10px}
 #water{position:fixed;right:88px;bottom:90px}
 #modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,94vw);max-height:94dvh;overflow:auto;text-align:center;touch-action:pan-y}
@@ -35,12 +36,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:none}
 <div id="hud" hidden><div class="box"><img src="assets/xu.png" width="24" alt="xu"><span id="xu"></span></div>
 <button class="b" id="map"><img src="assets/ban_do.png" alt="Bản đồ"></button></div>
 <div id="ui" hidden>
-<div id="pad">
-<button class="b" data-k="u" style="left:78px;bottom:142px"><img src="assets/di_len.png" alt="Lên"></button>
-<button class="b" data-k="l" style="left:14px;bottom:78px"><img src="assets/di_trai.png" alt="Trái"></button>
-<button class="b" data-k="r" style="left:142px;bottom:78px"><img src="assets/di_phai.png" alt="Phải"></button>
-<button class="b" data-k="d" style="left:78px;bottom:14px"><img src="assets/di_xuong.png" alt="Xuống"></button>
-</div>
+<div id="joy"><div id="nut"></div></div>
 <button class="b" id="water" hidden><img src="assets/tuoi_nuoc.png" alt="Tưới nước"></button>
 <div id="act"><button class="b" id="atk"><img src="assets/tan_cong.png" alt="Đánh"></button><button class="b" id="use"><img src="assets/tuong_tac.png" alt="Tương tác"></button></div>
 </div>
