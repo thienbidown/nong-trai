@@ -1,12 +1,12 @@
 // ===== CÂU CÁ (nạp sau game.js) =====
 const NPC=[1012,800];
 const CA=[ // tên, tỉ lệ, giá, tốc độ cá, giây đổi hướng, tụt thanh/giây, màu
- ['Cá rô',50,4,38,1.3,.12,'#7a8f4a'],['Cá chép',30,10,52,1.1,.13,'#d98a4a'],['Cá trắm',15,25,70,.95,.14,'#6c7f95'],
- ['Cá chép vàng',4,80,90,.75,.16,'#f4c430'],['Rùa Hồ Gươm',1,0,100,.7,.16,'#4f8a4b']];
+ ['Cá rô',43,6,38,1.3,.12,'#7a8f4a'],['Cá chép',33,12,52,1.1,.13,'#d98a4a'],['Cá trắm',18,30,70,.95,.14,'#6c7f95'],
+ ['Cá chép vàng',5,80,90,.75,.16,'#f4c430'],['Rùa Hồ Gươm',1,0,100,.7,.16,'#4f8a4b']];
 const CAN=[['Cần gỗ',0,30,1,'#8a5a2b','được tặng'],['Cần trúc',200,37,1,'#7fae3a','vùng xanh rộng hơn'],
  ['Cần carbon',1000,44,.7,'#4a5568','rộng hơn, cá đớp nhanh'],['Cần vàng',2500,52,.7,'#f4c430','rộng nhất, đớp nhanh, cá +10% giá']];
-const MOI=[['Mồi giun',3,1,1,1,'#d9707a','mồi cơ bản'],['Mồi tổng hợp',5,1.1,.8,1,'#8a6fd1','hiếm +10%, đớp nhanh 20%'],
- ['Mồi tôm',10,1.25,1,1,'#ff8a5c','hiếm +25%'],['Mồi hoá học',20,1.5,1,.85,'#6ee06e','hiếm +50%, giá cá -15%']];
+const MOI=[['Mồi giun',3,1,1,1,'#d9707a','mồi cơ bản'],['Mồi tổng hợp',5,1.5,.8,1,'#8a6fd1','cá hiếm ×1.5, đớp nhanh 20%'],
+ ['Mồi tôm',8,3,1,1,'#ff8a5c','cá hiếm ×3'],['Mồi hoá học',12,6,1,.9,'#6ee06e','cá hiếm ×6, giá cá -10%']];
 const F=()=>me.f||(me.f={rod:-1,co:[0,0,0,0],bait:-1,moi:[0,0,0,0],bag:{},so:[0,0,0,0,0]});
 
 // --- hình ảnh trong assets/ ---
@@ -43,10 +43,11 @@ function tui(tab=0){
   const rows=[
     ()=>[...CAN.map((c,i)=>f.co[i]&&[hCan(i),c[0],c[5],f.rod==i?'Đang dùng':'Dùng',dung('rod',i),f.rod==i]),
       ...MOI.map((m,i)=>f.moi[i]&&[hMoi(i),m[0],`còn ${f.moi[i]}`,f.bait==i?'Bỏ ra':'Dùng',dung('bait',f.bait==i?-1:i)])].filter(Boolean),
-    ()=>[...hangCa(false),...SEEDS.map((s,t)=>[hinhCay(t,3),s.n,`${me.items[t]} cái · ${me.seeds[t]} hạt`])],
+    ()=>[...hangCa(false),...SEEDS.map((s,t)=>me.items[t]>0&&[hinhCay(t,3),hoa(s.n),`có ${me.items[t]} cái`]),
+      ...SEEDS.map((s,t)=>me.seeds[t]>0&&[hinhCay(t,0),`Hạt ${s.n}`,`có ${me.seeds[t]} hạt`])].filter(Boolean),
     ()=>[...CA.map((c,i)=>[f.so[i]?hCa(i):hinh('cc_ca'+i).replace('class','style="filter:brightness(0) opacity(.35)" class'),f.so[i]?c[0]:'???',`${CA[i][1]}% · ${i<4?CA[i][2]+' xu':'thả lại, +200 xu'} · ${f.so[i]?'đã câu '+f.so[i]:'chưa câu được'}`]),
       ['','Phần thưởng',f.non?'Đã nhận nón lá':'Đủ cả 5 loại, gồm Cụ Rùa, được nón lá']]][tab]();
-  if(!rows.length)rows.push(['','Trống','Gặp mèo ngư dân ở Tháp Rùa']);
+  if(!rows.length)rows.push(['','Trống',tab==1?'Chưa có rau, hạt hay cá':'Gặp mèo ngư dân ở Tháp Rùa']);
   bang(tab==2?`Sổ cá · ${f.so.filter(Boolean).length}/${CA.length} loại`:'Túi đồ',['Đồ câu','Kho','Sổ cá'],tab,rows,tui);
 }
 

@@ -120,6 +120,7 @@ const xuKeu=snd('giao_dich.wav',.6);
 const mapKeu=snd('tuong_tac.wav',.8), chatKeu=snd('tuong_tac.wav',.8), ufoKeu=snd('ufo.wav',.5);
 const keuLai=a=>{a.currentTime=0;phat(a)};
 let tabShop='mua';
+const hoa=t=>t[0].toUpperCase()+t.slice(1);
 const HINH_DAT='<i class="hinh" style="background:url(assets/dat.png) 0 0/48px 48px"></i>';
 // cay.png: mỗi hàng 1 loại cây, cột 0 là mầm, cột 3 là cây chín
 const hinhCay=(t,cot)=>`<i class="hinh" style="background:url(assets/cay.png) -${cot*48}px -${t*48}px/192px 144px"></i>`;
@@ -139,11 +140,11 @@ function shop(){
     ...SEEDS.map((x,t)=>[hinhCay(t,0),`Hạt ${x.n}`,`có ${me.seeds[t]}`,`${x.buy} xu`,deal(x.buy,()=>me.seeds[t]++),me.xu<x.buy]),
     [HINH_DAT,'Thửa ruộng',`${me.tiles}/50`,me.tiles>=50?'Đủ':`${price} xu`,deal(price,()=>me.tiles++),me.tiles>=50||me.xu<price],
     ...(broke?[[hinhCay(0,0),'Hạt xà lách','tặng khi hết vốn','Nhận',deal(0,()=>me.seeds[0]++),false]]:[])
-  ]:SEEDS.map((x,t)=>[hinhCay(t,3),x.n[0].toUpperCase()+x.n.slice(1),`có ${me.items[t]} · ${x.sell} xu/cái`,`+${me.items[t]*x.sell} xu`,deal(-me.items[t]*x.sell,()=>me.items[t]=0),!me.items[t]]);
+  ]:SEEDS.map((x,t)=>me.items[t]>0&&[hinhCay(t,3),hoa(x.n),`có ${me.items[t]} · ${x.sell} xu/cái`,`+${me.items[t]*x.sell} xu`,deal(-me.items[t]*x.sell,()=>me.items[t]=0),false]).filter(Boolean);
   const cuon=$('#modal').scrollTop;
   modal(`<h3>Cửa hàng · ${me.xu} xu</h3><div class="tab"><button data-tab="mua">Mua</button><button data-tab="ban">Bán</button></div>`+
     hang.map(([h,ten,phu,nut,,off],i)=>`<div class="hang">${h}<span>${ten}<br><small>${phu}</small></span><button data-i="${i}" ${off?'disabled':''}>${nut}</button></div>`).join('')+
-    '<button id="x">Đóng</button>');
+    (hang.length?'':'<p>Chưa có rau để bán. Thu hoạch rồi quay lại nhé.</p>')+'<button id="x">Đóng</button>');
   $('#modal').scrollTop=cuon;
   all('[data-tab]').forEach(b=>{b.classList.toggle('chon',b.dataset.tab==tabShop);b.onclick=()=>{tabShop=b.dataset.tab;shop()}});
   all('[data-i]').forEach(b=>b.onclick=hang[b.dataset.i][4]);
