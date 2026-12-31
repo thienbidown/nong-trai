@@ -116,6 +116,9 @@ function act(){
   const n=s.get[0]+Math.random()*(s.get[1]-s.get[0]+1)|0;
   me.items[c.t]+=n;delete me.crops[i];toast(`+${n} ${s.n}`);save();
 }
+const xuKeu=snd('giao_dich.wav',.6);
+const mapKeu=snd('tuong_tac.wav',.8), chatKeu=snd('tuong_tac.wav',.8), ufoKeu=snd('ufo.wav',.5);
+const keuLai=a=>{a.currentTime=0;phat(a)};
 let tabShop='mua';
 const HINH_DAT='<i class="hinh" style="background:url(assets/dat.png) 0 0/48px 48px"></i>';
 // cay.png: mỗi hàng 1 loại cây, cột 0 là mầm, cột 3 là cây chín
@@ -131,7 +134,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 function shop(){
   const price=30+10*(me.tiles-5);
   const broke=me.xu<2&&![...me.seeds,...me.items].some(Boolean)&&!Object.keys(me.crops).length;
-  const deal=(cost,f)=>()=>{me.xu-=cost;f();save();shop()};
+  const deal=(cost,f)=>()=>{me.xu-=cost;f();xuKeu.currentTime=0;phat(xuKeu);save();shop()};
   const hang=tabShop=='mua'?[
     ...SEEDS.map((x,t)=>[hinhCay(t,0),`Hạt ${x.n}`,`có ${me.seeds[t]}`,`${x.buy} xu`,deal(x.buy,()=>me.seeds[t]++),me.xu<x.buy]),
     [HINH_DAT,'Thửa ruộng',`${me.tiles}/50`,me.tiles>=50?'Đủ':`${price} xu`,deal(price,()=>me.tiles++),me.tiles>=50||me.xu<price],
@@ -227,7 +230,7 @@ can.onpointermove=e=>{if(e.pointerId===ngon)keo(e)};
 can.onpointerup=can.onpointercancel=can.onlostpointercapture=tha;
 const attack=()=>{if(busy()||Date.now()-slash<220)return;slash=Date.now();keu();gui('a',{cat})};
 $('#atk').onclick=attack;$('#use').onclick=act;$('#water').onclick=water;
-$('#map').onclick=()=>{if(!ride)menu(`Đi sang ${P.map=='lake'?'phố':'hồ Gươm'}?`,[['Đồng ý',()=>{modal();ride={t:performance.now()}}]],'Ở lại')};
+$('#map').onclick=()=>{if(!ride)keuLai(mapKeu);if(!ride)menu(`Đi sang ${P.map=='lake'?'phố':'hồ Gươm'}?`,[['Đồng ý',()=>{modal();ride={t:performance.now()};keuLai(ufoKeu)}]],'Ở lại')};
 const KEY={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r'};
 onkeydown=e=>{if(!me||e.target.tagName=='INPUT')return;if(KEY[e.key])keys[KEY[e.key]]=1;if(e.key=='e')act();if(e.key=='q')water();if(e.key==' ')attack()};
 onkeyup=e=>{if(KEY[e.key])keys[KEY[e.key]]=0};
@@ -298,12 +301,12 @@ function keu(){cao.currentTime=0;phat(cao)}
 // ----- Chat chữ -----
 const loi={};
 function themTin({cat:c,n,t}){
-  loi[c]={t:String(t).slice(0,80),at:Date.now()};
+  loi[c]={t:String(t).slice(0,80),at:Date.now()};keuLai(chatKeu);
   const d=document.createElement('p');d.textContent=`${n}: ${loi[c].t}`;
   const log=$('#log');log.append(d);while(log.children.length>30)log.firstChild.remove();log.scrollTop=log.scrollHeight;
   if($('#chat').hidden&&c!==cat){$('#nutchat').classList.add('moi');toast(d.textContent)}
 }
-$('#nutchat').onclick=()=>{const e=$('#chat');e.hidden=!e.hidden;$('#nutchat').classList.remove('moi');$('#log').scrollTop=$('#log').scrollHeight};
+$('#nutchat').onclick=()=>{keuLai(chatKeu);const e=$('#chat');e.hidden=!e.hidden;$('#nutchat').classList.remove('moi');$('#log').scrollTop=$('#log').scrollHeight};
 $('#dong').onclick=()=>{$('#chat').hidden=true;$('#tin').blur()};
 $('#chat form').onsubmit=e=>{
   e.preventDefault();
