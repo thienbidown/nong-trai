@@ -28,13 +28,22 @@ button{-webkit-tap-highlight-color:transparent;touch-action:none}
 #modal button:disabled{opacity:.45}
 #modal [data-c]{width:50%}
 .av{width:64px;height:64px;margin:auto;background-size:384px 192px}
-#toast{position:fixed;top:12px;left:50%;transform:translateX(-50%)}
+#toast{pointer-events:none;width:max-content;max-width:80vw;position:fixed;top:76px;left:50%;transform:translateX(-50%)}
 #rot{display:none}
+.tron{width:56px;height:56px;border-radius:12px;background:#f5d9a0;border:4px solid #7a4a24;box-shadow:0 4px #0005;font-size:26px;cursor:pointer;position:relative}
+.tron.moi::after{content:'';position:absolute;right:-6px;top:-6px;width:16px;height:16px;border-radius:50%;background:#d8402f}
+#chat{position:fixed;top:8px;right:8px;width:min(340px,48vw);z-index:2}
+#chat form{display:flex;gap:4px}
+#chat input,#chat form button{font:inherit;color:inherit;background:#ffe9bd;border:3px solid #7a4a24;padding:2px 8px}
+#chat input{flex:1;min-width:0;user-select:text;-webkit-user-select:text}
+#log{max-height:40dvh;overflow-y:auto;touch-action:pan-y;overflow-wrap:anywhere}
 @media(orientation:portrait){#rot{display:grid;place-items:center;position:fixed;inset:0;background:#f5d9a0;z-index:9}}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud" hidden><div class="box"><img src="assets/xu.png" width="24" alt="xu"><span id="xu"></span></div>
-<button class="b" id="map"><img src="assets/ban_do.png" alt="Bản đồ"></button></div>
+<button class="b" id="map"><img src="assets/ban_do.png" alt="Bản đồ"></button>
+<button class="tron" id="nutchat" aria-label="Chat" hidden>💬</button></div>
+<div id="chat" class="box" hidden><form autocomplete="off"><input id="tin" maxlength="80" placeholder="Nhắn gì đó..." enterkeyhint="send"><button>Gửi</button><button type="button" id="dong">✕</button></form><div id="log"></div></div>
 <div id="ui" hidden>
 <div id="joy"><div id="nut"></div></div>
 <button class="b" id="water" hidden><img src="assets/tuoi_nuoc.png" alt="Tưới nước"></button>

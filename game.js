@@ -79,12 +79,7 @@ async function load(){
 }
 function play(c,d){
   cat=c;me=farms[c]=d;[P.x,P.y]=START[c];modal();$('#hud').hidden=$('#ui').hidden=false;hud();
-  if(sb){
-    const ch=sb.channel('farm');
-    ch.on('broadcast',{event:'p'},({payload:p})=>others[p.cat]={...p,at:Date.now()})
-      .on('postgres_changes',{event:'*',schema:'public',table:'players'},({new:r})=>{if(r.cat!==undefined&&r.cat!=cat)farms[r.cat]=r.data})
-      .subscribe(s=>{if(s=='SUBSCRIBED')setInterval(()=>ch.send({type:'broadcast',event:'p',payload:{cat,...P}}),150)});
-  }
+  if(sb)noiMang();
   requestAnimationFrame(loop);
 }
 const hud=()=>$('#xu').textContent=me.xu;
@@ -171,9 +166,12 @@ function draw(){
     g.font='18px VT323';g.textAlign='center';g.fillStyle='#f5d9a0';g.fillRect(1090,848,60,18);g.fillStyle='#4a2c17';g.fillText('Cửa hàng',1120,862);
     const i=near();if(i>=0){g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(...tile(cat,i),32,32)}
   }
-  for(const c in others){const o=others[c];if(o.map==P.map&&Date.now()-o.at<3000)drawCat(o,c)}
-  if(u.show)drawCat(P,cat,u.lift);
-  if(Date.now()-slash<180){g.fillStyle='#fff';for(let j=0;j<3;j++)for(let k=0;k<6;k++)g.fillRect(P.x+P.face*(14+k*2+j*5),P.y-24+k*3,3,3)}
+  for(const c in others){
+    const o=others[c];if(o.map!=P.map||Date.now()-o.at>=3000)continue;
+    drawCat(o,c);if(Date.now()-o.slash<180)veChem(o);veTen(o,o.n,loi[c]);
+  }
+  if(u.show){drawCat(P,cat,u.lift);veTen({x:P.x,y:P.y-u.lift},ten,loi[cat])}
+  if(Date.now()-slash<180)veChem(P);
   if(ride)g.drawImage(IM.ufo,u.x,u.y);
 }
 function loop(t){
@@ -181,10 +179,11 @@ function loop(t){
   let dx=joy.x||!!keys.r-!!keys.l, dy=joy.y||!!keys.d-!!keys.u;
   if(busy())dx=dy=0;
   P.moving=!!(dx||dy);if(Math.abs(dx)>.2)P.face=Math.sign(dx);
-  const s=110*dt/Math.max(1,Math.hypot(dx,dy));
+  const s=110*dt/Math.max(1,Math.hypot(dx,dy)), x0=P.x, y0=P.y;
   if(dx&&walk(P.x+dx*s,P.y))P.x+=dx*s;
   if(dy&&walk(P.x,P.y+dy*s))P.y+=dy*s;
   if(!P.moving){if(!buoc.paused){buoc.pause();buoc.currentTime=0}}else if(buoc.paused)phat(buoc);
+  if(sb){guiViTri(dt>0?(P.x-x0)/dt:0,dt>0?(P.y-y0)/dt:0);lamMuot(dt)}
   draw();
   const c=me.crops[near()];
   $('#water').hidden=!!ride||!c||prog(c)>=1;$('#water').style.opacity=canWater(c)?1:.45;
@@ -205,7 +204,7 @@ const can=$('#joy');
 can.onpointerdown=e=>{if(ngon!==null)return;ngon=e.pointerId;can.setPointerCapture(ngon);keo(e)};
 can.onpointermove=e=>{if(e.pointerId===ngon)keo(e)};
 can.onpointerup=can.onpointercancel=can.onlostpointercapture=tha;
-const attack=()=>{if(!busy())slash=Date.now()};
+const attack=()=>{if(busy()||Date.now()-slash<220)return;slash=Date.now();keu();gui('a',{cat})};
 $('#atk').onclick=attack;$('#use').onclick=act;$('#water').onclick=water;
 $('#map').onclick=()=>{if(!ride)menu(`Đi sang ${P.map=='lake'?'phố':'hồ Gươm'}?`,[['Đồng ý',()=>{modal();ride={t:performance.now()}}]],'Ở lại')};
 const KEY={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r'};
@@ -220,4 +219,77 @@ addEventListener('pointerup',async e=>{
   if(e.pointerType=='mouse'||e.target.tagName=='INPUT'||document.fullscreenElement||!el.requestFullscreen)return;
   try{await el.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch(err){}
 });
+// ===== Chơi chung: vị trí, tên, đòn đánh, chat =====
+let ch=null, san=false, ten='', lanGui=0, truoc='';
+const cao=snd('meo_cao.wav',.25);
+const gui=(event,payload)=>{if(san)ch.send({type:'broadcast',event,payload})};
+
+async function noiMang(){
+  const {data}=await sb.auth.getSession();
+  ten=data.session.user.email.split('@')[0];
+  $('#nutchat').hidden=false;
+  ch=sb.channel('farm');
+  ch.on('broadcast',{event:'p'},({payload:p})=>nhanViTri(p))
+    .on('broadcast',{event:'a'},({payload:p})=>{
+      const o=others[p.cat];if(!o)return;
+      o.slash=Date.now();
+      if(o.map==P.map&&Math.hypot(o.x-P.x,o.y-P.y)<250)keu();
+    })
+    .on('broadcast',{event:'c'},({payload:m})=>themTin(m))
+    .on('postgres_changes',{event:'*',schema:'public',table:'players'},({new:r})=>{if(r.cat!==undefined&&r.cat!=cat)farms[r.cat]=r.data})
+    .subscribe(s=>{san=s=='SUBSCRIBED'});
+}
+
+// Gửi khi đang đi (khoảng 5 lần/giây) hoặc khi đổi hướng; đứng yên thì 1 giây một lần
+function guiViTri(vx,vy){
+  const now=Date.now(), moi=[P.moving,P.face,P.map,Math.round(vx/40),Math.round(vy/40)].join();
+  const cho=moi!=truoc?80:P.moving?180:1000;
+  if(!san||now-lanGui<cho)return;
+  lanGui=now;truoc=moi;
+  gui('p',{cat,n:ten,x:P.x,y:P.y,vx,vy,map:P.map,face:P.face,moving:P.moving});
+}
+function nhanViTri(p){
+  const o=others[p.cat], moi=!o||o.map!=p.map||Date.now()-o.at>3000;
+  others[p.cat]={...o,...p,tx:p.x,ty:p.y,x:moi?p.x:o.x,y:moi?p.y:o.y,at:Date.now()};
+}
+// Trượt dần tới vị trí dự đoán để người chơi khác không bị giật
+function lamMuot(dt){
+  for(const c in others){
+    const o=others[c], tre=Math.min(.3,(Date.now()-o.at)/1000);
+    const x=o.tx+o.vx*tre, y=o.ty+o.vy*tre;
+    if(Math.hypot(x-o.x,y-o.y)>120){o.x=x;o.y=y}
+    else{const k=1-Math.exp(-12*dt);o.x+=(x-o.x)*k;o.y+=(y-o.y)*k}
+  }
+}
+
+function veTen(p,n,loiNoi){
+  if(!n)return;
+  g.font='16px VT323, monospace';g.textAlign='center';g.lineJoin='round';g.lineWidth=3;g.strokeStyle='#4a2c17';
+  g.fillStyle='#fff';g.strokeText(n,p.x,p.y-33);g.fillText(n,p.x,p.y-33);
+  if(loiNoi&&Date.now()-loiNoi.at<5000){
+    const t=loiNoi.t.length>28?loiNoi.t.slice(0,27)+'…':loiNoi.t, w=g.measureText(t).width+10;
+    g.fillStyle='#fff';g.fillRect(p.x-w/2,p.y-66,w,18);g.fillStyle='#4a2c17';g.fillText(t,p.x,p.y-53);
+  }
+}
+function veChem(p){g.fillStyle='#fff';for(let j=0;j<3;j++)for(let k=0;k<6;k++)g.fillRect(p.x+p.face*(14+k*2+j*5),p.y-24+k*3,3,3)}
+function keu(){cao.currentTime=0;phat(cao)}
+
+// ----- Chat chữ -----
+const loi={};
+function themTin({cat:c,n,t}){
+  loi[c]={t:String(t).slice(0,80),at:Date.now()};
+  const d=document.createElement('p');d.textContent=`${n}: ${loi[c].t}`;
+  const log=$('#log');log.append(d);while(log.children.length>30)log.firstChild.remove();log.scrollTop=log.scrollHeight;
+  if($('#chat').hidden&&c!==cat){$('#nutchat').classList.add('moi');toast(d.textContent)}
+}
+$('#nutchat').onclick=()=>{const e=$('#chat');e.hidden=!e.hidden;$('#nutchat').classList.remove('moi');$('#log').scrollTop=$('#log').scrollHeight};
+$('#dong').onclick=()=>{$('#chat').hidden=true;$('#tin').blur()};
+$('#chat form').onsubmit=e=>{
+  e.preventDefault();
+  const t=$('#tin').value.trim();if(!t)return;
+  if(!san)return toast('Chưa nối được mạng');
+  const m={cat,n:ten,t};gui('c',m);themTin(m);$('#tin').value='';
+};
+
+
 start();
