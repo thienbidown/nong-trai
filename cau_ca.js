@@ -1,23 +1,19 @@
 // ===== CÂU CÁ (nạp sau game.js) =====
 const NPC=[1012,800];
 const CA=[ // tên, tỉ lệ, giá, tốc độ cá, giây đổi hướng, tụt thanh/giây, màu
- ['Cá rô',50,4,28,1.6,.10,'#7a8f4a'],['Cá chép',30,10,40,1.3,.11,'#d98a4a'],['Cá trắm',15,25,55,1.1,.12,'#6c7f95'],
- ['Cá chép vàng',4,80,70,.9,.13,'#f4c430'],['Rùa Hồ Gươm',1,0,80,.8,.13,'#4f8a4b']];
-const CAN=[['Cần gỗ',0,36,1,'#8a5a2b','được tặng'],['Cần trúc',200,45,1,'#7fae3a','vùng xanh rộng hơn'],
- ['Cần carbon',1000,54,.7,'#4a5568','rộng hơn, cá đớp nhanh'],['Cần vàng',2500,62,.7,'#f4c430','rộng nhất, đớp nhanh, cá +10% giá']];
+ ['Cá rô',50,4,38,1.3,.12,'#7a8f4a'],['Cá chép',30,10,52,1.1,.13,'#d98a4a'],['Cá trắm',15,25,70,.95,.14,'#6c7f95'],
+ ['Cá chép vàng',4,80,90,.75,.16,'#f4c430'],['Rùa Hồ Gươm',1,0,100,.7,.16,'#4f8a4b']];
+const CAN=[['Cần gỗ',0,30,1,'#8a5a2b','được tặng'],['Cần trúc',200,37,1,'#7fae3a','vùng xanh rộng hơn'],
+ ['Cần carbon',1000,44,.7,'#4a5568','rộng hơn, cá đớp nhanh'],['Cần vàng',2500,52,.7,'#f4c430','rộng nhất, đớp nhanh, cá +10% giá']];
 const MOI=[['Mồi giun',3,1,1,1,'#d9707a','mồi cơ bản'],['Mồi tổng hợp',5,1.1,.8,1,'#8a6fd1','hiếm +10%, đớp nhanh 20%'],
  ['Mồi tôm',10,1.25,1,1,'#ff8a5c','hiếm +25%'],['Mồi hoá học',20,1.5,1,.85,'#6ee06e','hiếm +50%, giá cá -15%']];
 const F=()=>me.f||(me.f={rod:-1,co:[0,0,0,0],bait:-1,moi:[0,0,0,0],bag:{},so:[0,0,0,0,0]});
 
-// --- pixel art vẽ bằng code ---
-function px(rows,mau,s=3){const c=document.createElement('canvas');c.width=16*s;c.height=16*s;const x=c.getContext('2d');
-  rows.forEach((r,j)=>[...r].forEach((k,i)=>{if(k!='.'){x.fillStyle=k=='c'?mau:{o:'#4a2c17',w:'#fff',y:'#f5d9a0'}[k];x.fillRect(i*s,j*s,s,s)}}));return c.toDataURL()}
-const H_CA=['','','','','.....oooo.......','...ooccccoo...oo','..occcccccco.oco','.ocwocccccccoCco','.occcccccccccCco','..oyyyyyccco.oco','...ooyyyyoo...oo','.....oooo.......'].map(r=>r.replace(/C/g,'c'));
-const H_RUA=['','','','.....oooooo.....','....occoocco....','...occoccocco...','.ooocoocc oocoo.','oyyoccccccccccoo','owyooccoccoccooo','oyyoooooooooooo.','.oo.oyyo..oyyo..','....oooo..oooo..'].map(r=>r.replace(/ /g,'c'));
-const H_CAN=['.............ooo','............occw','...........occ.w','..........occ..w','.........occ...w','........occ....w','.......occ.....w','......occ......w','.....occ.......w','....occ........w','...occ........oo','..ooo.........o.','.oyo............','oyo.............','oo..............'];
-const H_MOI=['','','....oooooooo....','....oyyyyyyo....','....oooooooo....','...occcccccco...','...occcccccco...','...owwwwwwwwo...','...owcwwcwcwo...','...owwwwwwwwo...','...occcccccco...','...occcccccco...','....oooooooo....'];
-const hinh=u=>`<img class="hinh" src="${u}">`;
-const hCa=i=>hinh(px(i<4?H_CA:H_RUA,CA[i][6])), hCan=i=>hinh(px(H_CAN,CAN[i][4])), hMoi=i=>hinh(px(H_MOI,MOI[i][5]));
+// --- hình ảnh trong assets/ ---
+const hinh=n=>`<img class="hinh" src="assets/${n}.png">`;
+const hCa=i=>hinh('cc_ca'+i), hCan=i=>hinh('cc_can'+i), hMoi=i=>hinh('cc_moi'+i);
+const A={};for(const n of ['khung','ca0','ca1','ca2','ca3','ca4','non','phao','bao'])A[n]=img('cc_'+n);
+document.head.insertAdjacentHTML('beforeend','<style>#modal .hang{border-bottom:2px dashed #c8955a;padding:4px 0}.hang img.hinh{background:#ffe9b8;border:3px solid #8a5a2b}</style>');
 function bang(title,tabs,tab,rows,chon){
   const cuon=$('#modal').scrollTop;
   modal(`<h3>${title}</h3><div class="tab">${tabs.map((t,i)=>`<button data-t="${i}" class="${i==tab?'chon':''}">${t}</button>`).join('')}</div>`+
@@ -48,10 +44,10 @@ function tui(tab=0){
     ()=>[...CAN.map((c,i)=>f.co[i]&&[hCan(i),c[0],c[5],f.rod==i?'Đang dùng':'Dùng',dung('rod',i),f.rod==i]),
       ...MOI.map((m,i)=>f.moi[i]&&[hMoi(i),m[0],`còn ${f.moi[i]}`,f.bait==i?'Bỏ ra':'Dùng',dung('bait',f.bait==i?-1:i)])].filter(Boolean),
     ()=>[...hangCa(false),...SEEDS.map((s,t)=>[hinhCay(t,3),s.n,`${me.items[t]} cái · ${me.seeds[t]} hạt`])],
-    ()=>[...CA.map((c,i)=>[f.so[i]?hCa(i):hinh(px(H_CA,'#999')),f.so[i]?c[0]:'???',f.so[i]?`đã câu ${f.so[i]}`:'chưa câu được']),
-      ['','Phần thưởng',f.non?'Đã nhận nón lá':'Đủ 5 loại được nón lá']]][tab]();
+    ()=>[...CA.map((c,i)=>[f.so[i]?hCa(i):hinh('cc_ca'+i).replace('class','style="filter:brightness(0) opacity(.35)" class'),f.so[i]?c[0]:'???',`${CA[i][1]}% · ${i<4?CA[i][2]+' xu':'thả lại, +200 xu'} · ${f.so[i]?'đã câu '+f.so[i]:'chưa câu được'}`]),
+      ['','Phần thưởng',f.non?'Đã nhận nón lá':'Đủ cả 5 loại, gồm Cụ Rùa, được nón lá']]][tab]();
   if(!rows.length)rows.push(['','Trống','Gặp mèo ngư dân ở Tháp Rùa']);
-  bang('Túi đồ',['Đồ câu','Kho','Sổ cá'],tab,rows,tui);
+  bang(tab==2?`Sổ cá · ${f.so.filter(Boolean).length}/${CA.length} loại`:'Túi đồ',['Đồ câu','Kho','Sổ cá'],tab,rows,tui);
 }
 
 // --- tìm mặt nước quanh mèo ---
@@ -78,7 +74,7 @@ function chonCa(m){
 const actCu=act;
 act=function(){
   if(cau){
-    if(cau.buoc=='can'){const i=chonCa(cau.m);Object.assign(cau,{buoc:'keo',i,y:0,v:0,ca:10,dich:60,doi:0,p:.35,last:performance.now()});giu=false;moKhung();requestAnimationFrame(keoCa)}
+    if(cau.buoc=='can'){const i=chonCa(cau.m);Object.assign(cau,{buoc:'keo',i,y:0,v:0,ca:10,dich:60,doi:0,he:1,p:.3,last:performance.now()});giu=false;moKhung();requestAnimationFrame(keoCa)}
     return;
   }
   if(!busy()&&P.map=='lake'){
@@ -102,16 +98,16 @@ const chu=(t,y)=>{k.font='16px Pixel,monospace';k.textAlign='center';k.fillStyle
 function keoCa(t){
   const c=cau,dt=Math.max(0,Math.min(.05,(t-c.last)/1000));c.last=t;joy.x=joy.y=0;for(const n in keys)keys[n]=0;
   const [,, ,vc,doi,tut]=CA[c.i], h=CAN[c.rod][2], H=130;
-  c.v+=(giu?260:-260)*dt;c.v*=1-2*dt;c.y+=c.v*dt;
+  c.v+=(giu?300:-300)*dt;c.v*=1-2*dt;c.y+=c.v*dt;
   if(c.y<0){c.y=0;c.v*=-.3}if(c.y>H-h){c.y=H-h;c.v=0}
-  if((c.doi-=dt)<0){c.doi=doi*(.6+Math.random()*.8);c.dich=Math.random()*(H-10)}
-  c.ca+=Math.sign(c.dich-c.ca)*Math.min(vc*dt,Math.abs(c.dich-c.ca));
-  const trung=c.ca+5>=c.y&&c.ca+5<=c.y+h;c.p+=(trung?.22:-tut)*dt;
-  k.clearRect(0,0,200,160);o_(72,12,56,136,'#4a2c17');o_(78,15,30,H,'#3f8386');
-  o_(78,145-c.y-h,30,h,trung?'#7fe35a':'#4f9a3c');
-  const y=145-c.ca-8;o_(85,y+2,14,7,CA[c.i][6]);o_(99,y,4,11,CA[c.i][6]);o_(87,y+3,2,2,'#fff');
-  o_(113,15,10,H,'#f5d9a0');o_(113,145-H*c.p,10,Math.max(0,H*c.p)|0,'#e8782f');
-  chu('Giữ để kéo lên',159);
+  if((c.doi-=dt)<0){c.doi=doi*(.6+Math.random()*.8);c.dich=Math.random()*(H-10);c.he=c.i>1&&Math.random()<.25?1.6:1}
+  c.ca+=Math.sign(c.dich-c.ca)*Math.min(vc*c.he*dt,Math.abs(c.dich-c.ca));
+  const trung=c.ca+5>=c.y&&c.ca+5<=c.y+h;c.p+=(trung?.18:-tut)*dt;
+  k.clearRect(0,0,200,160);k.drawImage(A.khung,0,0);
+  const by=145-c.y-h;o_(79,by,28,h,trung?'#b6f56acc':'#6fbf4a99');o_(79,by,28,2,'#eaffc0');o_(79,by+h-2,28,2,'#3f7a2a');
+  const rung=trung?Math.sin(t/50):0;k.drawImage(A['ca'+c.i],81+rung,133-c.ca);
+  const cao=Math.max(0,H*c.p)|0;o_(115,145-cao,10,cao,c.p<.3?'#e0483a':c.p<.65?'#f4b030':'#6fce45');o_(116,145-cao,2,cao,'#fff6');
+  k.fillStyle='#4a2c17';k.font='16px Pixel,monospace';k.textAlign='center';k.fillText('GIỮ',54,80);k.fillText('↑',54,96);k.fillText(Math.min(100,c.p*100|0)+'%',145,84);
   if(c.p>=1)return duoc(c);
   if(c.p<=0){kh.remove();cau=null;return toast('Cá sổng mất rồi!')}
   requestAnimationFrame(keoCa);
@@ -127,7 +123,7 @@ function duoc(c){
   cuRua();
 }
 function cuRua(){
-  const rua=new Image;rua.src=px(H_RUA,CA[4][6],1);const t0=performance.now();cau={buoc:'xem'};
+  const rua=A.ca4;const t0=performance.now();cau={buoc:'xem'};
   const ve=t=>{const s=(t-t0)/1000,y=Math.max(45,160-s*70);k.clearRect(0,0,200,160);o_(0,0,200,160,'#1d4a52');
     for(let j=0;j<12;j++)o_(100+Math.cos(j*.52+s)*70,70+Math.sin(j*.52+s)*50,3,3,'#ffe27a');
     k.drawImage(rua,52,y,96,96);o_(0,125,200,35,'#3f8386');
@@ -140,7 +136,7 @@ function cuRua(){
 const npcImg=img('meo_ngu_dan');
 function nonLa(p,c,lift=0){
   const f=farms[c]&&farms[c].f;if(!f)return;
-  if(f.non)[4,10,16,22,26].forEach((w,j)=>{g.fillStyle=j==4?'#8a5a2b':'#efd78f';g.fillRect((p.x-w/2)|0,(p.y-32-lift+j*2)|0,w,2)});
+  if(f.non)g.drawImage(A.non,(p.x-14)|0,(p.y-35-lift)|0);
   if(f.danhHieu){g.font='16px Pixel,monospace';g.textAlign='center';g.fillStyle='#ffe27a';g.fillText('★ Bạn của Cụ Rùa',p.x,p.y-46-lift)}
 }
 const drawCu=draw;
@@ -160,11 +156,11 @@ draw=function(){
   const [x,y]=cau.o, nhun=cau.buoc=='can'?3:(now/400&1);
   g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.moveTo(P.x+P.face*10,P.y-28);g.lineTo(x,y+nhun);g.stroke();
   g.strokeStyle=CAN[cau.rod][4];g.lineWidth=2;g.beginPath();g.moveTo(P.x,P.y-10);g.lineTo(P.x+P.face*10,P.y-28);g.stroke();
-  g.fillStyle='#d8402f';g.fillRect(x-3,y+nhun-3,6,3);g.fillStyle='#fff';g.fillRect(x-3,y+nhun,6,3);
-  if(cau.buoc=='can'){g.fillStyle='#4a2c17';g.fillRect(P.x-7,P.y-66,14,26);g.fillStyle='#ffe27a';g.fillRect(P.x-2,P.y-63,4,13);g.fillRect(P.x-2,P.y-47,4,4)}
+  g.drawImage(A.phao,x-4,y+nhun-5);
+  if(cau.buoc=='can')g.drawImage(A.bao,P.x-9,P.y-72+(now/100&1));
 };
 // --- nút túi đồ ---
-$('#hud').insertAdjacentHTML('beforeend',`<button class="b" id="tui"><img src="${px(['','.....oooooo.....','.....o....o.....','...oooooooooo...','..occcccccccco..','..occcccccccco..','..ooooooooooo...','..occcooyooccco.','..occcoyyyoccco.','..occcccccccco..','..occcccccccco..','...oooooooooo...'],'#c8853f',4)}" alt="Túi đồ"></button>`);
+$('#hud').insertAdjacentHTML('beforeend','<button class="b" id="tui"><img src="assets/cc_tui.png" alt="Túi đồ"></button>');
 $('#tui').onclick=()=>{if(!ride&&!cau)tui()};
 // đang câu thì đứng yên, chỉ nút Tấn công mới thu cần
 for(const [o,ns] of [[joy,'xy'],[keys,'lrud']])for(const n of ns){let v=o[n]||0;Object.defineProperty(o,n,{get:()=>cau?0:v,set:x=>{v=x},enumerable:true})}
