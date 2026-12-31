@@ -146,13 +146,15 @@ function ufo(){
 }
 function drawCat(p,c,lift=0){
   const row=p.moving?(p.face<0?2:1):0, f=Math.floor(Date.now()/(p.moving?110:260))%6;
-  g.drawImage(IM.cats[c],f*32,row*32,32,32,Math.round(p.x-16),Math.round(p.y-30-lift),32,32);
+  const z=g.getTransform().a, khop=v=>Math.round(v*z)/z;
+  g.drawImage(IM.cats[c],f*32,row*32,32,32,khop(p.x-16),khop(p.y-30-lift),32,32);
 }
 function draw(){
   const lake=P.map=='lake', mw=lake?2240:640, mh=lake?1600:360;
   const u=ufo();
-  const W=cv.width,H=cv.height,z=Math.max(H/360,W/mw);
-  const cx=clamp(P.x-W/z/2,0,mw-W/z), cy=clamp(P.y-H/z/2,0,mh-H/z);
+  const W=cv.width,H=cv.height,z=Math.max(1,Math.round(H/360),Math.ceil(W/mw),Math.ceil(H/mh));
+  const khop=v=>Math.round(v*z)/z; // bám đúng điểm ảnh màn hình
+  const cx=khop(clamp(P.x-W/z/2,0,mw-W/z)), cy=khop(clamp(P.y-H/z/2,0,mh-H/z));
   g.setTransform(1,0,0,1,0,0);g.fillStyle='#bfe6ff';g.fillRect(0,0,W,H);
   g.setTransform(z,0,0,z,-cx*z,-cy*z);g.imageSmoothingEnabled=false;
   g.drawImage(IM[P.map],0,0);
@@ -210,7 +212,7 @@ $('#map').onclick=()=>{if(!ride)menu(`Đi sang ${P.map=='lake'?'phố':'hồ Gư
 const KEY={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r'};
 onkeydown=e=>{if(!me||e.target.tagName=='INPUT')return;if(KEY[e.key])keys[KEY[e.key]]=1;if(e.key=='e')act();if(e.key=='q')water();if(e.key==' ')attack()};
 onkeyup=e=>{if(KEY[e.key])keys[KEY[e.key]]=0};
-onresize=()=>{cv.width=innerWidth;cv.height=innerHeight};onresize();
+onresize=()=>{const r=devicePixelRatio||1;cv.width=Math.round(innerWidth*r);cv.height=Math.round(innerHeight*r);cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px'};onresize();
 // Chặn menu hiện ra khi đè lâu (trừ ô nhập email/mật khẩu)
 for(const ev of ['contextmenu','dragstart','selectstart'])addEventListener(ev,e=>{if(e.target.tagName!='INPUT')e.preventDefault()});
 // Chạm vào màn hình là vào toàn màn hình, khóa ngang (trình duyệt bắt buộc phải có thao tác chạm)
