@@ -116,16 +116,35 @@ function act(){
   const n=s.get[0]+Math.random()*(s.get[1]-s.get[0]+1)|0;
   me.items[c.t]+=n;delete me.crops[i];toast(`+${n} ${s.n}`);save();
 }
+let tabShop='mua';
+const HINH_DAT='<i class="hinh" style="background:url(assets/dat.png) 0 0/48px 48px"></i>';
+// cay.png: mỗi hàng 1 loại cây, cột 0 là mầm, cột 3 là cây chín
+const hinhCay=(t,cot)=>`<i class="hinh" style="background:url(assets/cay.png) -${cot*48}px -${t*48}px/192px 144px"></i>`;
+document.head.insertAdjacentHTML('beforeend',`<style>
+#modal .tab{display:flex;gap:4px}
+#modal .tab button.chon{border-image-source:url(assets/o_cam.png)}
+.hang{display:flex;align-items:center;gap:8px;text-align:left;padding:2px 0}
+.hang .hinh{width:48px;height:48px;flex:none;image-rendering:pixelated}
+.hang span{flex:1;line-height:1.15}
+#modal .hang button{width:96px;flex:none}
+</style>`);
 function shop(){
   const price=30+10*(me.tiles-5);
   const broke=me.xu<2&&![...me.seeds,...me.items].some(Boolean)&&!Object.keys(me.crops).length;
   const deal=(cost,f)=>()=>{me.xu-=cost;f();save();shop()};
-  menu(`Cửa hàng Tháp Rùa: ${me.xu} xu`,[
-    [`Mua thửa ruộng (${me.tiles}/50): ${price} xu`,deal(price,()=>me.tiles++),me.tiles>=50||me.xu<price],
-    ...SEEDS.map((s,t)=>[`Mua hạt ${s.n}: ${s.buy} xu (có ${me.seeds[t]})`,deal(s.buy,()=>me.seeds[t]++),me.xu<s.buy]),
-    ...SEEDS.map((s,t)=>[`Bán ${me.items[t]} ${s.n}: được ${me.items[t]*s.sell} xu`,deal(-me.items[t]*s.sell,()=>me.items[t]=0),!me.items[t]]),
-    ...(broke?[['Nhận 1 hạt xà lách miễn phí',deal(0,()=>me.seeds[0]++)]]:[])
-  ]);
+  const hang=tabShop=='mua'?[
+    ...SEEDS.map((x,t)=>[hinhCay(t,0),`Hạt ${x.n}`,`có ${me.seeds[t]}`,`${x.buy} xu`,deal(x.buy,()=>me.seeds[t]++),me.xu<x.buy]),
+    [HINH_DAT,'Thửa ruộng',`${me.tiles}/50`,me.tiles>=50?'Đủ':`${price} xu`,deal(price,()=>me.tiles++),me.tiles>=50||me.xu<price],
+    ...(broke?[[hinhCay(0,0),'Hạt xà lách','tặng khi hết vốn','Nhận',deal(0,()=>me.seeds[0]++),false]]:[])
+  ]:SEEDS.map((x,t)=>[hinhCay(t,3),x.n[0].toUpperCase()+x.n.slice(1),`có ${me.items[t]} · ${x.sell} xu/cái`,`+${me.items[t]*x.sell} xu`,deal(-me.items[t]*x.sell,()=>me.items[t]=0),!me.items[t]]);
+  const cuon=$('#modal').scrollTop;
+  modal(`<h3>Cửa hàng · ${me.xu} xu</h3><div class="tab"><button data-tab="mua">Mua</button><button data-tab="ban">Bán</button></div>`+
+    hang.map(([h,ten,phu,nut,,off],i)=>`<div class="hang">${h}<span>${ten}<br><small>${phu}</small></span><button data-i="${i}" ${off?'disabled':''}>${nut}</button></div>`).join('')+
+    '<button id="x">Đóng</button>');
+  $('#modal').scrollTop=cuon;
+  all('[data-tab]').forEach(b=>{b.classList.toggle('chon',b.dataset.tab==tabShop);b.onclick=()=>{tabShop=b.dataset.tab;shop()}});
+  all('[data-i]').forEach(b=>b.onclick=hang[b.dataset.i][4]);
+  $('#x').onclick=()=>modal();
 }
 
 function walk(x,y){
