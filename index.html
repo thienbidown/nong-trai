@@ -5,36 +5,41 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="assets/icon_192.png">
-<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:Pixel;src:url(assets/font_vietnamese.woff2) format('woff2');unicode-range:U+20, U+A0, U+102-103, U+110-111, U+128-129, U+168-169, U+1A0-1A1, U+1AF-1B0, U+300-301, U+303-304, U+306, U+308-309, U+31B, U+323, U+329, U+1EA0-1EF9, U+20AB}
+@font-face{font-family:Pixel;src:url(assets/font_latin-ext.woff2) format('woff2');unicode-range:U+20, U+A0, U+100-130, U+132-151, U+154-183, U+186-18A, U+18E-194, U+196-1A1, U+1A4-1A6, U+1A9, U+1AC-1B9, U+1C0-1F5, U+1F8-21B, U+21E-220, U+222-223, U+226-233, U+237, U+23A-23E, U+241-251, U+253-254, U+256-257, U+259, U+25B, U+260, U+263-266, U+268-26C, U+26F, U+272, U+275, U+278, U+27D-27E, U+280, U+283, U+288-28C, U+292, U+294-295, U+298, U+29D, U+2B0, U+2B7-2B9, U+2BC-2C1, U+2C7-2CB, U+2D7, U+2DD, U+2E4, U+2ED-2EE, U+2F5, U+300-301, U+303-304, U+306-309, U+30B-30C, U+30F, U+311, U+31B, U+323-326, U+328-329, U+32D-32E, U+330-331, U+1D43, U+1D49, U+1D4B, U+1D52-1D53, U+1D58, U+1D5B, U+1D7B, U+1D7D, U+1DA4, U+1DB6, U+1DBB, U+1DBF, U+1E00-1E96, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A6-20AB, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BC-20BF, U+2113, U+2C60-2C66, U+2C6D, U+2C6F, U+2C72-2C73, U+A726-A727, U+A740-A741, U+A789-A78D, U+A792-A793, U+A7A8-A7AA, U+A7AD-A7AE, U+A7B2-A7B9, U+A7C7-A7C8, U+A7CB-A7CD, U+A7DA-A7DC}
+@font-face{font-family:Pixel;src:url(assets/font_latin.woff2) format('woff2');unicode-range:U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1DE-1DF, U+1FA-1FB, U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+327, U+329, U+1E08-1E09, U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215}
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-body{overflow:hidden;font:22px VT323,monospace;color:#4a2c17;touch-action:none;background:#3f8386}
+body{overflow:hidden;font:18px/1.35 Pixel,monospace;-webkit-font-smoothing:none;color:#4a2c17;touch-action:none;background:#3f8386}
 canvas,img,.av{display:block;image-rendering:pixelated}
 img,.av{pointer-events:none;-webkit-user-drag:none}
 button{-webkit-tap-highlight-color:transparent;touch-action:none}
 #modal button{touch-action:pan-y}
 [hidden]{display:none!important}
 .b{width:64px;height:64px;border:0;background:none;cursor:pointer}.b img{width:100%}
-.box{background:#f5d9a0;border:4px solid #7a4a24;box-shadow:0 4px #0005;padding:6px 12px}
+.box{border:16px solid transparent;border-image:url(assets/khung.png) 8 fill/16px;image-rendering:pixelated;padding:0 4px}
 #hud{position:fixed;top:8px;left:8px;display:flex;gap:10px;align-items:center}
 #hud .box{display:flex;gap:8px;align-items:center}
-#joy{position:fixed;left:24px;bottom:24px;width:150px;height:150px;border-radius:50%;background:#f5d9a099;border:5px solid #7a4a24;box-shadow:0 4px #0005;touch-action:none;cursor:pointer}
-#nut{position:absolute;left:38px;top:38px;width:64px;height:64px;border-radius:50%;background:#f5d9a0;border:5px solid #7a4a24;box-shadow:inset 0 -6px #c99a5b;pointer-events:none}
+#joy{position:fixed;left:24px;bottom:24px;width:150px;height:150px;background:url(assets/joy_nen.png) 0 0/100% 100%;image-rendering:pixelated;touch-action:none;cursor:pointer}
+#nut{position:absolute;left:42px;top:42px;width:66px;height:66px;background:url(assets/joy_nut.png) 0 0/100% 100%;image-rendering:pixelated;pointer-events:none}
 #act{position:fixed;right:14px;bottom:14px;display:flex;gap:10px}
 #water{position:fixed;right:88px;bottom:90px}
 #modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,94vw);max-height:94dvh;overflow:auto;text-align:center;touch-action:pan-y}
-#modal button,#modal input{font:inherit;color:inherit;width:100%;margin:4px 0;padding:3px 8px;background:#ffe9bd;border:3px solid #7a4a24}
+#modal button,#modal input{font:inherit;color:inherit;width:100%;margin:3px 0;padding:2px 6px;background:none;border:6px solid transparent;border-image:url(assets/o_sang.png) 3 fill/6px;image-rendering:pixelated;outline:0}
+#modal h2,#modal h3{font-weight:400;font-size:20px}
 #modal input{user-select:text;-webkit-user-select:text}
 #modal button:disabled{opacity:.45}
 #modal [data-c]{width:50%}
 .av{width:64px;height:64px;margin:auto;background-size:384px 192px}
 #toast{pointer-events:none;width:max-content;max-width:80vw;position:fixed;top:76px;left:50%;transform:translateX(-50%)}
 #rot{display:none}
-.tron{width:56px;height:56px;border-radius:12px;background:#f5d9a0;border:4px solid #7a4a24;box-shadow:0 4px #0005;font-size:26px;cursor:pointer;position:relative}
-.tron.moi::after{content:'';position:absolute;right:-6px;top:-6px;width:16px;height:16px;border-radius:50%;background:#d8402f}
-#chat{position:fixed;top:8px;right:8px;width:min(340px,48vw);z-index:2}
+#nutchat{position:relative}
+#nutchat.moi::after{content:'';position:absolute;right:-4px;top:-4px;width:14px;height:14px;background:#d8402f;border:3px solid #4a2614}
+#hud .box{height:64px;padding:0 4px;font-size:24px}
+#chat{position:fixed;top:8px;right:8px;width:min(360px,50vw);z-index:2;padding:0}
 #chat form{display:flex;gap:4px}
-#chat input,#chat form button{font:inherit;color:inherit;background:#ffe9bd;border:3px solid #7a4a24;padding:2px 8px}
+#chat input,#chat form button{font:inherit;color:inherit;background:none;border:6px solid transparent;border-image:url(assets/o_sang.png) 3 fill/6px;image-rendering:pixelated;padding:0 4px;outline:0}
+#chat form button{border-image-source:url(assets/o_cam.png);cursor:pointer}
 #chat input{flex:1;min-width:0;user-select:text;-webkit-user-select:text}
 #log{max-height:40dvh;overflow-y:auto;touch-action:pan-y;overflow-wrap:anywhere}
 @media(orientation:portrait){#rot{display:grid;place-items:center;position:fixed;inset:0;background:#f5d9a0;z-index:9}}
@@ -42,8 +47,8 @@ button{-webkit-tap-highlight-color:transparent;touch-action:none}
 <canvas id="c"></canvas>
 <div id="hud" hidden><div class="box"><img src="assets/xu.png" width="24" alt="xu"><span id="xu"></span></div>
 <button class="b" id="map"><img src="assets/ban_do.png" alt="Bản đồ"></button>
-<button class="tron" id="nutchat" aria-label="Chat" hidden>💬</button></div>
-<div id="chat" class="box" hidden><form autocomplete="off"><input id="tin" maxlength="80" placeholder="Nhắn gì đó..." enterkeyhint="send"><button>Gửi</button><button type="button" id="dong">✕</button></form><div id="log"></div></div>
+<button class="b" id="nutchat" hidden><img src="assets/chat.png" alt="Chat"></button></div>
+<div id="chat" class="box" hidden><form autocomplete="off"><input id="tin" maxlength="80" placeholder="Nhắn gì đó..." enterkeyhint="send"><button>Gửi</button><button type="button" id="dong">X</button></form><div id="log"></div></div>
 <div id="ui" hidden>
 <div id="joy"><div id="nut"></div></div>
 <button class="b" id="water" hidden><img src="assets/tuoi_nuoc.png" alt="Tưới nước"></button>
