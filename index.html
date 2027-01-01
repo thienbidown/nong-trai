@@ -1,9 +1,10 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Nông trại Hồ Gươm</title>
 <link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="assets/icon_192.png">
 <style>
 @font-face{font-family:Pixel;src:url(assets/font_vietnamese.woff2) format('woff2');unicode-range:U+20, U+A0, U+102-103, U+110-111, U+128-129, U+168-169, U+1A0-1A1, U+1AF-1B0, U+300-301, U+303-304, U+306, U+308-309, U+31B, U+323, U+329, U+1EA0-1EF9, U+20AB}
@@ -48,6 +49,13 @@ button{-webkit-tap-highlight-color:transparent;touch-action:none}
 #chat form button{border-image-source:url(assets/o_cam.png);cursor:pointer}
 #chat input{flex:1;min-width:0;user-select:text;-webkit-user-select:text}
 #log{max-height:40dvh;overflow-y:auto;touch-action:pan-y;overflow-wrap:anywhere}
+/* chừa tai thỏ và thanh home của iPhone */
+#hud{left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top))}
+#joy{left:calc(24px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom))}
+#act{right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom))}
+#water{right:calc(88px + env(safe-area-inset-right));bottom:calc(90px + env(safe-area-inset-bottom))}
+#chat{right:calc(8px + env(safe-area-inset-right))}
+#gieo{bottom:calc(8px + env(safe-area-inset-bottom))}
 @media(orientation:portrait){#rot{display:grid;place-items:center;position:fixed;inset:0;background:#f5d9a0;z-index:9}}
 </style></head><body>
 <canvas id="c"></canvas>
@@ -67,5 +75,5 @@ button{-webkit-tap-highlight-color:transparent;touch-action:none}
 <noscript><div class="box">Trình xem này không chạy JavaScript. Hãy mở game bằng Chrome.</div></noscript>
 <script>addEventListener('error',e=>{const t=e.target,isEl=t&&t.tagName,src=isEl&&t.tagName=='SCRIPT'?t.getAttribute('src'):'';if(isEl&&(!src||src.startsWith('http')))return;const m=document.getElementById('modal');m.hidden=false;m.textContent=src?'Không tải được '+src+'. index.html phải nằm cùng thư mục với game.js, config.js và assets.':'Lỗi game: '+e.message},true)</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js"></script><script src="game.js"></script><script src="cau_ca.js"></script><script src="phu_kien.js"></script><script src="dungeon.js?v=3"></script>
+<script src="config.js"></script><script src="game.js?v=5"></script><script src="cau_ca.js"></script><script src="phu_kien.js?v=4"></script><script src="dungeon.js?v=4"></script>
 </body></html>

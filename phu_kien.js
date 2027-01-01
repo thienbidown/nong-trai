@@ -1,7 +1,7 @@
 // ===== PHỤ KIỆN (nạp sau cau_ca.js) =====
 const TIEM_PK=245; // giữa tiệm "Quần áo - Phụ kiện" trên phố
 const PK={ // tên, vị trí đeo, giá (nón lá không bán: phần thưởng câu đủ 5 loại cá)
-  non:['Nón lá','dau',0], no:['Nơ hồng','dau',150], vm:['Vương miện','dau',1500], kinh:['Kính đen','mat',300]};
+  non:['Nón lá','dau',0], no:['Nơ hồng','dau',150], vm:['Vương miện','dau',500], kinh:['Kính đen','mat',300]};
 const VITRI={dau:'đội đầu',mat:'đeo mắt'};
 const hPK=k=>hinh('pk_'+k);
 const K=()=>me.pk||(me.pk={co:{},mac:{}});

@@ -84,6 +84,8 @@ async function load(){
 function play(c,d){
   cat=c;me=farms[c]=d;[P.x,P.y]=START[c];modal();$('#hud').hidden=$('#ui').hidden=false;hud();
   if(sb)noiMang();
+  // iPhone không cho web tự bật toàn màn hình, chỉ toàn màn hình khi mở từ biểu tượng ngoài màn hình chính
+  if(/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone){toast('Toàn màn hình: Chia sẻ → Thêm vào MH chính');clearTimeout(timer);timer=setTimeout(()=>$('#toast').hidden=true,8000)}
   requestAnimationFrame(loop);
 }
 const hud=()=>$('#xu').textContent=me.xu;
@@ -298,11 +300,26 @@ function keo(e){
   $('#nut').style.transform=`translate(${x}px,${y}px)`;
   const chet=Math.hypot(x,y)<10; joy.x=chet?0:x/R; joy.y=chet?0:y/R;
 }
-function tha(e){if(e.pointerId!==ngon)return;ngon=null;joy.x=joy.y=0;$('#nut').style.transform=''}
+function nha(){ngon=null;joy.x=joy.y=0;$('#nut').style.transform=''}
 const can=$('#joy');
-can.onpointerdown=e=>{if(ngon!==null)return;ngon=e.pointerId;can.setPointerCapture(ngon);keo(e)};
-can.onpointermove=e=>{if(e.pointerId===ngon)keo(e)};
-can.onpointerup=can.onpointercancel=can.onlostpointercapture=tha;
+// chuột trên máy tính
+const tha=e=>{if(e.pointerType=='mouse'&&e.pointerId===ngon)nha()};
+can.onpointerdown=e=>{if(e.pointerType!='mouse')return;ngon=e.pointerId;can.setPointerCapture(ngon);keo(e)};
+can.onpointermove=e=>{if(e.pointerType=='mouse'&&e.pointerId===ngon)keo(e)};
+can.onpointerup=can.onpointercancel=tha;
+// Cảm ứng: iPhone hay làm mất sự kiện nhả tay của pointer nên dùng touch.
+// Ngón mới chạm vào cần luôn giành quyền điều khiển, nên cần không bao giờ bị kẹt.
+can.addEventListener('touchstart',e=>{const t=e.changedTouches[0];ngon=t.identifier;keo(t)},{passive:true});
+addEventListener('touchmove',e=>{
+  for(const t of e.changedTouches)if(t.identifier===ngon)keo(t);
+  if(!e.target.closest?.('#modal,#log'))e.preventDefault(); // không cho Safari kéo, phóng trang
+},{passive:false});
+const hetCham=e=>{if(ngon!==null&&![...e.touches].some(t=>t.identifier===ngon))nha()};
+addEventListener('touchend',hetCham);addEventListener('touchcancel',hetCham);
+addEventListener('blur',nha);document.addEventListener('visibilitychange',nha);
+// chặn phóng to khi bấm nhanh liên tiếp hoặc chụm hai ngón
+for(const id of ['#c','#joy','#atk','#use','#water'])$(id).addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+for(const ev of ['gesturestart','dblclick'])addEventListener(ev,e=>e.preventDefault(),{passive:false});
 const attack=()=>{if(busy()||Date.now()-slash<220)return;slash=Date.now();keu();gui('a',{cat})};
 $('#atk').onclick=attack;$('#use').onclick=act;$('#water').onclick=water;
 $('#map').onclick=()=>{if(!ride)keuLai(mapKeu);if(!ride)menu(`Đi sang ${P.map=='lake'?'phố':'hồ Gươm'}?`,[['Đồng ý',()=>{modal();ride={t:performance.now()};keuLai(ufoKeu)}]],'Ở lại')};
@@ -310,6 +327,8 @@ const KEY={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:
 onkeydown=e=>{if(!me||e.target.tagName=='INPUT')return;if(KEY[e.key])keys[KEY[e.key]]=1;if(e.key=='e')act();if(e.key=='q')water();if(e.key==' ')attack()};
 onkeyup=e=>{if(KEY[e.key])keys[KEY[e.key]]=0};
 onresize=()=>{const r=devicePixelRatio||1;cv.width=Math.round(innerWidth*r);cv.height=Math.round(innerHeight*r);cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px'};onresize();
+// iOS đổi kích thước chậm một nhịp sau khi xoay máy
+addEventListener('orientationchange',()=>setTimeout(onresize,350));
 // Chặn menu hiện ra khi đè lâu (trừ ô nhập email/mật khẩu)
 for(const ev of ['contextmenu','dragstart','selectstart'])addEventListener(ev,e=>{if(e.target.tagName!='INPUT')e.preventDefault()});
 // Chạm vào màn hình là vào toàn màn hình, khóa ngang (trình duyệt bắt buộc phải có thao tác chạm)
