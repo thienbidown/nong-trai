@@ -44,7 +44,7 @@ function tui(tab=0){
     ()=>[...CAN.map((c,i)=>f.co[i]&&[hCan(i),c[0],c[5],f.rod==i?'Đang dùng':'Dùng',dung('rod',i),f.rod==i]),
       ...MOI.map((m,i)=>f.moi[i]&&[hMoi(i),m[0],`còn ${f.moi[i]}`,f.bait==i?'Bỏ ra':'Dùng',dung('bait',f.bait==i?-1:i)])].filter(Boolean),
     ()=>[...hangCa(false),...SEEDS.map((s,t)=>me.items[t]>0&&[hinhCay(t,3),hoa(s.n),`có ${me.items[t]} cái`]),
-      ...SEEDS.map((s,t)=>me.seeds[t]>0&&[hinhCay(t,0),`Hạt ${s.n}`,`có ${me.seeds[t]} hạt`])].filter(Boolean),
+      ...SEEDS.map((s,t)=>me.seeds[t]>0&&[hinhHat(t),`Hạt ${s.n}`,`có ${me.seeds[t]} hạt`])].filter(Boolean),
     ()=>[...CA.map((c,i)=>[f.so[i]?hCa(i):hinh('cc_ca'+i).replace('class','style="filter:brightness(0) opacity(.35)" class'),f.so[i]?c[0]:'???',`${CA[i][1]}% · ${i<4?CA[i][2]+' xu':'thả lại, +200 xu'} · ${f.so[i]?'đã câu '+f.so[i]:'chưa câu được'}`]),
       ['','Phần thưởng',f.non?'Đã nhận nón lá':'Đủ cả 5 loại, gồm Cụ Rùa, được nón lá']]][tab]();
   if(!rows.length)rows.push(['','Trống',tab==1?'Chưa có rau, hạt hay cá':'Gặp mèo ngư dân ở Tháp Rùa']);

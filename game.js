@@ -3,7 +3,7 @@ const cv=$('#c'), g=cv.getContext('2d');
 const img=n=>{const i=new Image;i.src=`assets/${n}.png`;return i};
 const CATS=['meo_den_spritesheet_32','meo_den_trang_spritesheet_32','meo_tam_the_spritesheet_32','meo_trang'];
 const NAMES=['Mèo đen, đất cờ đỏ','Mèo đen trắng, đất cờ xanh','Mèo tam thể, đất cờ vàng','Mèo trắng, đất cờ tím'];
-const IM={lake:img('map_ho_guom'),street:img('map_pho'),ufo:img('meo_ufo_xanhla_64x144'),soil:img('dat'),crop:img('cay'),cats:CATS.map(img)};
+const IM={lake:img('map_ho_guom'),street:img('map_pho'),ufo:img('meo_ufo_xanhla_64x144'),soil:img('ruong'),wet:img('ruong_uot'),splash:img('nuoc'),crop:img('cay'),cats:CATS.map(img)};
 const SEEDS=[{n:'xà lách',buy:2,time:60,get:[1,1],sell:5},{n:'dưa chuột',buy:5,time:180,get:[2,3],sell:7},{n:'cà chua',buy:10,time:300,get:[2,3],sell:15}];
 const FARM=[[488,380],[1332,380],[488,1010],[1332,1010]], START=[[700,620],[1540,620],[700,1240],[1540,1240]], SHOP=[1120,865];
 // vùng đi được: các đảo (chữ nhật) và cầu (đoạn thẳng)
@@ -86,12 +86,29 @@ const hud=()=>$('#xu').textContent=me.xu;
 async function save(){
   hud();
   if(!sb){try{localStorage.setItem('farm2',JSON.stringify([{user_id:uid,cat,data:me}]))}catch(e){toast('Máy không cho lưu, thoát game sẽ mất tiến trình')}return}
-  const {error}=await sb.from('players').update({data:me}).eq('user_id',uid);
-  if(error)toast('Chưa lưu được, hãy kiểm tra mạng');
+  canLuu=true;if(dangLuu)return;dangLuu=true;
+  while(canLuu){
+    canLuu=false;
+    const {error}=await sb.from('players').update({data:me}).eq('user_id',uid);
+    if(error)toast('Chưa lưu được, hãy kiểm tra mạng');
+  }
+  dangLuu=false;
 }
+let dangLuu=false, canLuu=false;
 
 const prog=c=>Math.min(1,(Date.now()-c.at+c.b)/(SEEDS[c.t].time*1000));
-const tile=(c,i)=>[FARM[c][0]+i%10*42,FARM[c][1]+(i/10|0)*44];
+// Ruộng xếp thành các khối 3×3 sát nhau: mua đầy một khối rồi mới sang khối kế (3 khối ngang, 2 khối dọc)
+const MAXO=54;
+const tile=(c,i)=>{const b=i/9|0,o=i%9;return [FARM[c][0]+b%3*102+o%3*32,FARM[c][1]+(b/3|0)*102+(o/3|0)*32]};
+// các thửa cùng khối 3×3 với thửa i
+const khoi=i=>i<0?[]:Array.from({length:9},(_,k)=>(i/9|0)*9+k).filter(k=>k<me.tiles);
+// thửa trống gần nhất trong tầm với
+function oTrong(){
+  let best=-1,dist=34;
+  if(P.map=='lake')for(let i=0;i<me.tiles;i++){if(me.crops[i])continue;const [x,y]=tile(cat,i),d=Math.hypot(P.x-x-16,P.y-y-16);if(d<dist){dist=d;best=i}}
+  return best;
+}
+const uot=p=>prog(p)<1&&!!(p.w&1<<(prog(p)*4|0));
 const canWater=c=>c&&prog(c)<1&&!(c.w&1<<(prog(c)*4|0));
 function near(){
   let best=-1,dist=34;
@@ -99,10 +116,32 @@ function near(){
   return best;
 }
 const busy=()=>ride||!$('#modal').hidden;
+let tia={at:0,o:[]};
 function water(){
-  const c=me.crops[near()];if(busy()||!c)return;
-  if(!canWater(c))return toast(prog(c)<1?'Giai đoạn này đã tưới rồi':'Cây đã lớn, thu hoạch thôi');
-  c.w|=1<<(prog(c)*4|0);c.b+=SEEDS[c.t].time*100;toast('Đã tưới, cây lớn nhanh thêm 10%');save();
+  const ds=khoi(near());if(busy()||!ds.length)return;
+  const can=ds.filter(i=>canWater(me.crops[i]));
+  if(!can.length)return toast(ds.some(i=>me.crops[i]&&prog(me.crops[i])<1)?'Khối này đã tưới rồi':'Không có cây cần tưới');
+  for(const i of can){const c=me.crops[i];c.w|=1<<(prog(c)*4|0);c.b+=SEEDS[c.t].time*100}
+  tia={at:Date.now(),o:ds.map(i=>tile(cat,i))};keuLai(bam);toast(`Đã tưới ${can.length} cây, lớn nhanh thêm 10%`);save();
+}
+// ----- Thanh hạt giống -----
+let chonHat=0, thanhCu='', moThanh=false;
+function trong(){
+  if(busy()||(typeof cau!='undefined'&&cau))return;
+  if(!me.seeds.some(Boolean))return toast('Chưa có hạt, mua ở cửa hàng');
+  if(!me.seeds[chonHat])chonHat=me.seeds.findIndex(Boolean);
+  const i=oTrong();if(i<0)return;
+  me.seeds[chonHat]--;me.crops[i]={t:chonHat,at:Date.now(),b:0,w:0};keuLai(bam);save();
+}
+function thanhHat(){
+  // đi xa ruộng hoặc hết hạt thì đóng thanh
+  if(near()<0||!me.seeds.some(Boolean))moThanh=false;
+  const hien=moThanh&&!busy()&&!(typeof cau!='undefined'&&cau);
+  $('#gieo').hidden=!hien;if(!hien)return;
+  if(!me.seeds[chonHat])chonHat=me.seeds.findIndex(Boolean);
+  const moi=chonHat+':'+me.seeds.join();if(moi==thanhCu)return;thanhCu=moi;
+  $('#hat').innerHTML=SEEDS.map((s,t)=>me.seeds[t]?`<button class="o${t==chonHat?' chon':''}" data-h="${t}" aria-label="Hạt ${s.n}"><i style="background-position:-${t*32}px 0"></i><b>${me.seeds[t]}</b></button>`:'').join('');
+  all('[data-h]').forEach(b=>b.onclick=()=>{chonHat=+b.dataset.h});
 }
 function act(){
   bam.currentTime=0;phat(bam);
@@ -110,9 +149,12 @@ function act(){
   if(Math.hypot(P.x-SHOP[0],P.y-SHOP[1])<75)return shop();
   const i=near();if(i<0)return toast('Lại gần thửa ruộng hoặc Tháp Rùa');
   const c=me.crops[i];
-  if(!c)return menu('Gieo hạt gì?',SEEDS.map((s,t)=>[`${s.n} (còn ${me.seeds[t]} hạt)`,()=>{me.seeds[t]--;me.crops[i]={t,at:Date.now(),b:0,w:0};modal();save()},!me.seeds[t]]));
+  if(!c||prog(c)<1){
+    if(oTrong()>=0&&me.seeds.some(Boolean)){if(moThanh)trong();else moThanh=true;return}
+    if(!c)return toast('Chưa có hạt, mua ở cửa hàng');
+    return toast(`${SEEDS[c.t].n}: còn ${Math.ceil((1-prog(c))*SEEDS[c.t].time)} giây`);
+  }
   const s=SEEDS[c.t];
-  if(prog(c)<1)return toast(`${s.n}: còn ${Math.ceil((1-prog(c))*s.time)} giây`);
   const n=s.get[0]+Math.random()*(s.get[1]-s.get[0]+1)|0;
   me.items[c.t]+=n;delete me.crops[i];toast(`+${n} ${s.n}`);save();
 }
@@ -120,6 +162,7 @@ const xuKeu=snd('giao_dich.wav',.6);
 const mapKeu=snd('tuong_tac.wav',.8), chatKeu=snd('tuong_tac.wav',.8), ufoKeu=snd('ufo.wav',.5);
 const keuLai=a=>{a.currentTime=0;phat(a)};
 let tabShop='mua';
+const hinhHat=t=>`<i class="hinh" style="background:url(assets/hat.png) -${t*48}px 0/144px 48px"></i>`;
 const hoa=t=>t[0].toUpperCase()+t.slice(1);
 const HINH_DAT='<i class="hinh" style="background:url(assets/dat.png) 0 0/48px 48px"></i>';
 // cay.png: mỗi hàng 1 loại cây, cột 0 là mầm, cột 3 là cây chín
@@ -137,9 +180,9 @@ function shop(){
   const broke=me.xu<2&&![...me.seeds,...me.items].some(Boolean)&&!Object.keys(me.crops).length;
   const deal=(cost,f)=>()=>{me.xu-=cost;f();xuKeu.currentTime=0;phat(xuKeu);save();shop()};
   const hang=tabShop=='mua'?[
-    ...SEEDS.map((x,t)=>[hinhCay(t,0),`Hạt ${x.n}`,`có ${me.seeds[t]}`,`${x.buy} xu`,deal(x.buy,()=>me.seeds[t]++),me.xu<x.buy]),
-    [HINH_DAT,'Thửa ruộng',`${me.tiles}/50`,me.tiles>=50?'Đủ':`${price} xu`,deal(price,()=>me.tiles++),me.tiles>=50||me.xu<price],
-    ...(broke?[[hinhCay(0,0),'Hạt xà lách','tặng khi hết vốn','Nhận',deal(0,()=>me.seeds[0]++),false]]:[])
+    ...SEEDS.map((x,t)=>[hinhHat(t),`Hạt ${x.n}`,`có ${me.seeds[t]}`,`${x.buy} xu`,deal(x.buy,()=>me.seeds[t]++),me.xu<x.buy]),
+    [HINH_DAT,'Thửa ruộng',`${me.tiles}/${MAXO}`,me.tiles>=MAXO?'Đủ':`${price} xu`,deal(price,()=>me.tiles++),me.tiles>=MAXO||me.xu<price],
+    ...(broke?[[hinhHat(0),'Hạt xà lách','tặng khi hết vốn','Nhận',deal(0,()=>me.seeds[0]++),false]]:[])
   ]:SEEDS.map((x,t)=>me.items[t]>0&&[hinhCay(t,3),hoa(x.n),`có ${me.items[t]} · ${x.sell} xu/cái`,`+${me.items[t]*x.sell} xu`,deal(-me.items[t]*x.sell,()=>me.items[t]=0),false]).filter(Boolean);
   const cuon=$('#modal').scrollTop;
   modal(`<h3>Cửa hàng · ${me.xu} xu</h3><div class="tab"><button data-tab="mua">Mua</button><button data-tab="ban">Bán</button></div>`+
@@ -184,12 +227,16 @@ function draw(){
   if(lake){
     for(const c in farms)for(let i=0;i<farms[c].tiles;i++){
       const [x,y]=tile(c,i),p=farms[c].crops[i];
-      g.drawImage(IM.soil,x,y,32,32);
-      if(p){const stage=prog(p)>=1?3:prog(p)*3|0;g.drawImage(IM.crop,stage*16,p.t*16,16,16,x,y-6,32,32);
-        if(c==cat&&canWater(p)){g.fillStyle='#8fe3ff';g.fillRect(x+24,y-6,4,6)}}
+      g.drawImage(p&&uot(p)?IM.wet:IM.soil,x,y,32,32);
     }
+    for(const c in farms)for(let i=0;i<farms[c].tiles;i++){
+      const [x,y]=tile(c,i),p=farms[c].crops[i];if(!p)continue;
+      const stage=prog(p)>=1?3:prog(p)*3|0;g.drawImage(IM.crop,stage*16,p.t*16,16,16,x,y-6,32,32);
+      if(c==cat&&canWater(p)){g.fillStyle='#8fe3ff';g.fillRect(x+25,y+2,4,6)}
+    }
+    const nt=(Date.now()-tia.at)/150|0;if(nt<4)for(const [x,y] of tia.o)g.drawImage(IM.splash,nt*16,0,16,16,x,y-8,32,32);
     g.font='16px Pixel, monospace';g.textAlign='center';g.fillStyle='#f5d9a0';g.fillRect(1080,846,80,22);g.fillStyle='#4a2c17';g.fillText('Cửa hàng',1120,862);
-    const i=near();if(i>=0){g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(...tile(cat,i),32,32)}
+    const i=near();if(i>=0){const t=oTrong(),[x,y]=tile(cat,moThanh&&t>=0?t:i);g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(x+1,y+1,30,30)}
   }
   for(const c in others){
     const o=others[c];if(o.map!=P.map||Date.now()-o.at>=3000)continue;
@@ -210,8 +257,9 @@ function loop(t){
   if(!P.moving){if(!buoc.paused){buoc.pause();buoc.currentTime=0}}else if(buoc.paused)phat(buoc);
   if(sb){guiViTri(dt>0?(P.x-x0)/dt:0,dt>0?(P.y-y0)/dt:0);lamMuot(dt)}
   draw();
-  const c=me.crops[near()];
-  $('#water').hidden=!!ride||!c||prog(c)>=1;$('#water').style.opacity=canWater(c)?1:.45;
+  const ds=khoi(near());
+  $('#water').hidden=!!ride||!ds.some(i=>me.crops[i]&&prog(me.crops[i])<1);$('#water').style.opacity=ds.some(i=>canWater(me.crops[i]))?1:.45;
+  thanhHat();
   requestAnimationFrame(loop);
 }
 
