@@ -3,12 +3,16 @@ const cv=$('#c'), g=cv.getContext('2d');
 const img=n=>{const i=new Image;i.src=`assets/${n}.png`;return i};
 const CATS=['meo_den_spritesheet_32','meo_den_trang_spritesheet_32','meo_tam_the_spritesheet_32','meo_trang'];
 const NAMES=['Mèo đen, đất cờ đỏ','Mèo đen trắng, đất cờ xanh','Mèo tam thể, đất cờ vàng','Mèo trắng, đất cờ tím'];
-const IM={lake:img('map_ho_guom'),street:img('map_pho'),ufo:img('meo_ufo_xanhla_64x144'),soil:img('ruong'),wet:img('ruong_uot'),splash:img('nuoc'),crop:img('cay'),cats:CATS.map(img)};
+const IM={lake:img('map_ho_guom'),street:img('map_pho'),trees:img('cay_pho'),ufo:img('meo_ufo_xanhla_64x144'),soil:img('ruong'),wet:img('ruong_uot'),splash:img('nuoc'),crop:img('cay'),cats:CATS.map(img)};
 const SEEDS=[{n:'xà lách',buy:2,time:60,get:[1,1],sell:5},{n:'dưa chuột',buy:5,time:180,get:[2,3],sell:7},{n:'cà chua',buy:10,time:300,get:[2,3],sell:15}];
 const FARM=[[488,380],[1332,380],[488,1010],[1332,1010]], START=[[700,620],[1540,620],[700,1240],[1540,1240]], SHOP=[1120,865];
-// vùng đi được: các đảo (chữ nhật) và cầu (đoạn thẳng)
-const RECT=[[450,320,945,660],[1290,320,1790,660],[450,950,955,1290],[1290,950,1790,1290],[992,835,1250,920],[992,705,1030,920],[1212,705,1250,920]];
-const BRIDGE=[[890,630,1012,720],[1350,630,1228,720],[890,975,1012,893],[1350,975,1228,893]];
+// vùng đi được: viền cỏ thật của từng đảo (dò từ ảnh bản đồ), lối giữa hai lan can cầu và bệ đá ở đầu cầu
+const DAO=[[[615,301],[571,311],[550,321],[543,331],[504,341],[490,351],[481,361],[474,371],[468,381],[459,391],[451,401],[443,411],[437,421],[434,431],[432,441],[432,451],[432,461],[433,471],[435,481],[435,491],[434,501],[435,511],[437,521],[437,531],[438,541],[440,551],[442,561],[446,571],[450,581],[458,591],[468,601],[479,611],[487,621],[495,631],[504,641],[516,651],[538,661],[595,671],[652,677],[645,677],[737,671],[841,661],[865,651],[864,641],[864,631],[865,621],[932,611],[943,601],[948,591],[950,581],[950,571],[952,561],[952,551],[955,541],[955,531],[955,521],[959,511],[960,501],[960,491],[960,481],[962,471],[963,461],[961,451],[961,441],[957,431],[956,421],[951,411],[950,401],[946,391],[943,381],[939,371],[932,361],[922,351],[894,341],[868,331],[842,321],[802,311],[626,301]],[[1569,299],[1471,309],[1398,319],[1372,329],[1355,339],[1335,349],[1314,359],[1300,369],[1293,379],[1288,389],[1285,399],[1284,409],[1282,419],[1281,429],[1279,439],[1277,449],[1277,459],[1275,469],[1276,479],[1277,489],[1277,499],[1276,509],[1277,519],[1279,529],[1282,539],[1286,549],[1289,559],[1292,569],[1294,579],[1297,589],[1299,599],[1303,609],[1374,619],[1376,629],[1376,639],[1374,649],[1379,659],[1548,669],[1613,674],[1622,674],[1658,669],[1700,659],[1728,649],[1745,639],[1752,629],[1760,619],[1765,609],[1769,599],[1776,589],[1785,579],[1791,569],[1796,559],[1798,549],[1801,539],[1801,529],[1803,519],[1804,509],[1802,499],[1802,489],[1804,479],[1804,469],[1802,459],[1802,449],[1803,439],[1803,429],[1803,419],[1798,409],[1795,399],[1787,389],[1774,379],[1762,369],[1753,359],[1743,349],[1732,339],[1700,329],[1672,319],[1644,309],[1598,299]],[[654,937],[577,947],[515,957],[495,967],[486,977],[478,987],[471,997],[465,1007],[458,1017],[451,1027],[447,1037],[444,1047],[444,1057],[442,1067],[443,1077],[443,1087],[442,1097],[441,1107],[442,1117],[442,1127],[440,1137],[439,1147],[437,1157],[437,1167],[436,1177],[436,1187],[439,1197],[443,1207],[450,1217],[457,1227],[466,1237],[474,1247],[482,1257],[496,1267],[528,1277],[567,1287],[593,1297],[642,1307],[670,1307],[835,1297],[854,1287],[869,1277],[887,1267],[907,1257],[924,1247],[935,1237],[941,1227],[945,1217],[951,1207],[953,1197],[959,1187],[962,1177],[966,1167],[967,1157],[969,1147],[969,1137],[967,1127],[967,1117],[967,1107],[966,1097],[961,1087],[960,1077],[956,1067],[953,1057],[948,1047],[947,1037],[943,1027],[940,1017],[934,1007],[928,997],[865,987],[864,977],[863,967],[863,957],[862,947],[670,937]],[[1526,937],[1375,947],[1375,957],[1376,967],[1376,977],[1375,987],[1311,997],[1303,1007],[1298,1017],[1294,1027],[1291,1037],[1288,1047],[1287,1057],[1284,1067],[1282,1077],[1279,1087],[1276,1097],[1274,1107],[1274,1117],[1274,1127],[1272,1137],[1271,1147],[1271,1157],[1272,1167],[1275,1177],[1279,1187],[1283,1197],[1288,1207],[1293,1217],[1298,1227],[1304,1237],[1312,1247],[1329,1257],[1352,1267],[1372,1277],[1391,1287],[1410,1297],[1594,1307],[1597,1307],[1653,1297],[1675,1287],[1705,1277],[1741,1267],[1757,1257],[1765,1247],[1773,1237],[1781,1227],[1787,1217],[1795,1207],[1800,1197],[1803,1187],[1804,1177],[1803,1167],[1803,1157],[1802,1147],[1802,1137],[1799,1127],[1799,1117],[1799,1107],[1798,1097],[1795,1087],[1795,1077],[1795,1067],[1793,1057],[1793,1047],[1791,1037],[1787,1027],[1782,1017],[1774,1007],[1766,997],[1758,987],[1751,977],[1740,967],[1728,957],[1673,947],[1584,937]]];
+const DAO_GIUA=[[1060,704],[1044,714],[1044,724],[1043,734],[1032,744],[995,754],[991,764],[989,774],[988,784],[988,794],[988,804],[988,814],[988,824],[989,834],[991,844],[999,854],[999,864],[1038,874],[1044,884],[1044,894],[1044,904],[1063,914],[1077,917],[1112,917],[1174,914],[1196,904],[1195,894],[1195,884],[1202,874],[1239,864],[1239,854],[1247,844],[1250,834],[1251,824],[1252,814],[1252,804],[1252,794],[1251,784],[1249,774],[1248,764],[1246,754],[1208,744],[1197,734],[1196,724],[1196,714],[1045,704]];
+// quanh Tháp Rùa chỉ đi được hai bên và sân trước
+const SAN=[[960,835,1285,935],[960,690,1030,935],[1212,690,1285,935]];
+const BRIDGE=[[872,617,1030,733],[1368,617,1210,733],[872,988,1030,880],[1368,988,1210,880]];
+const BE=[[900,634],[1008,719],[1340,634],[1232,719],[900,975],[1008,894],[1340,975],[1232,894]];
 const sb=CFG.url?supabase.createClient(CFG.url,CFG.key):null;
 const P={x:0,y:0,map:'lake',face:1,moving:false}, keys={}, joy={x:0,y:0}, others={}, farms={};
 let uid,cat,me,ride=null,slash=0,last=0,timer;
@@ -108,8 +112,10 @@ function oTrong(){
   if(P.map=='lake')for(let i=0;i<me.tiles;i++){if(me.crops[i])continue;const [x,y]=tile(cat,i),d=Math.hypot(P.x-x-16,P.y-y-16);if(d<dist){dist=d;best=i}}
   return best;
 }
-const uot=p=>prog(p)<1&&!!(p.w&1<<(prog(p)*4|0));
-const canWater=c=>c&&prog(c)<1&&!(c.w&1<<(prog(c)*4|0));
+const uot=p=>prog(p)<1&&choTuoi(p)>0; // đất còn ướt trong lúc chờ
+// tưới xong phải chờ hết 25% thời gian lớn của cây mới tưới tiếp được (c.tuoi = lúc tưới gần nhất)
+const choTuoi=c=>Math.max(0,(c.tuoi||0)+SEEDS[c.t].time*250-Date.now());
+const canWater=c=>c&&prog(c)<1&&!choTuoi(c);
 function near(){
   let best=-1,dist=34;
   if(P.map=='lake')for(let i=0;i<me.tiles;i++){const [x,y]=tile(cat,i),d=Math.hypot(P.x-x-16,P.y-y-16);if(d<dist){dist=d;best=i}}
@@ -120,8 +126,11 @@ let tia={at:0,o:[]};
 function water(){
   const ds=khoi(near());if(busy()||!ds.length)return;
   const can=ds.filter(i=>canWater(me.crops[i]));
-  if(!can.length)return toast(ds.some(i=>me.crops[i]&&prog(me.crops[i])<1)?'Khối này đã tưới rồi':'Không có cây cần tưới');
-  for(const i of can){const c=me.crops[i];c.w|=1<<(prog(c)*4|0);c.b+=SEEDS[c.t].time*100}
+  if(!can.length){
+    const cho=ds.map(i=>me.crops[i]).filter(c=>c&&prog(c)<1).map(choTuoi);
+    return toast(cho.length?`Đất còn ướt, chờ ${Math.ceil(Math.min(...cho)/1000)} giây nữa`:'Không có cây cần tưới');
+  }
+  for(const i of can){const c=me.crops[i];c.b+=SEEDS[c.t].time*100;c.tuoi=Date.now()}
   tia={at:Date.now(),o:ds.map(i=>tile(cat,i))};keuLai(bam);toast(`Đã tưới ${can.length} cây, lớn nhanh thêm 10%`);save();
 }
 // ----- Thanh hạt giống -----
@@ -195,10 +204,14 @@ function shop(){
 }
 
 function walk(x,y){
-  if(P.map=='street')return x>16&&x<624&&y>245&&y<302;
-  return RECT.some(([a,b,c,d])=>x>=a&&x<=c&&y>=b&&y<=d)||BRIDGE.some(([a,b,c,d])=>{
-    const t=Math.max(0,Math.min(1,((x-a)*(c-a)+(y-b)*(d-b))/((c-a)**2+(d-b)**2)));
-    return Math.hypot(x-a-t*(c-a),y-b-t*(d-b))<30});
+  if(P.map=='street')return x>16&&x<816&&y>245&&y<302;
+  const trong=v=>{let r=false;for(let i=0,k=v.length-1;i<v.length;k=i++){const [a,b]=v[i],[c,d]=v[k];if(b>y!=d>y&&x<(c-a)*(y-b)/(d-b)+a)r=!r}return r};
+  return DAO.some(trong)
+    ||trong(DAO_GIUA)&&SAN.some(([a,b,c,d])=>x>=a&&x<=c&&y>=b&&y<=d)
+    ||BE.some(([a,b])=>((x-a)/24)**2+((y-b)/15)**2<1)
+    ||BRIDGE.some(([a,b,c,d])=>{
+      const t=Math.max(0,Math.min(1,((x-a)*(c-a)+(y-b)*(d-b))/((c-a)**2+(d-b)**2)));
+      return Math.hypot(x-a-t*(c-a),y-b-t*(d-b))<18});
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // UFO: mỗi nửa 2,8s gồm bay tới, hút/thả mèo, bay đi
@@ -215,8 +228,9 @@ function drawCat(p,c,lift=0){
   const z=g.getTransform().a, khop=v=>Math.round(v*z)/z;
   g.drawImage(IM.cats[c],f*32,row*32,32,32,khop(p.x-16),khop(p.y-30-lift),32,32);
 }
+const GOC_CAY=298;
 function draw(){
-  const lake=P.map=='lake', mw=lake?2240:640, mh=lake?1600:360;
+  const lake=P.map=='lake', mw=lake?2240:832, mh=lake?1600:360;
   const u=ufo();
   const W=cv.width,H=cv.height,z=Math.max(1,Math.round(H/360),Math.ceil(W/mw),Math.ceil(H/mh));
   const khop=v=>Math.round(v*z)/z; // bám đúng điểm ảnh màn hình
@@ -238,11 +252,20 @@ function draw(){
     g.font='16px Pixel, monospace';g.textAlign='center';g.fillStyle='#f5d9a0';g.fillRect(1080,846,80,22);g.fillStyle='#4a2c17';g.fillText('Cửa hàng',1120,862);
     const i=near();if(i>=0){const t=oTrong(),[x,y]=tile(cat,moThanh&&t>=0?t:i);g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(x+1,y+1,30,30)}
   }
-  for(const c in others){
-    const o=others[c];if(o.map!=P.map||Date.now()-o.at>=3000)continue;
-    drawCat(o,c);if(Date.now()-o.slash<180)veChem(o);veTen(o,o.n,loi[c]);
+  // vẽ từ xa tới gần; ở phố, mèo đứng cao hơn gốc cây thì bị cây che
+  const ds=[];
+  for(const c in others){const o=others[c];if(o.map==P.map&&Date.now()-o.at<3000)ds.push({p:o,c,o,sau:o.y})}
+  if(u.show)ds.push({p:P,c:cat,lift:u.lift,sau:u.lift?9999:P.y});
+  ds.sort((a,b)=>a.sau-b.sau);
+  let coCay=P.map!='street';
+  const veCay=()=>{g.drawImage(IM.trees,0,0);coCay=true};
+  for(const d of ds){
+    if(!coCay&&d.sau>=GOC_CAY)veCay();
+    drawCat(d.p,d.c,d.lift);if(d.o&&Date.now()-d.o.slash<180)veChem(d.o);
   }
-  if(u.show){drawCat(P,cat,u.lift);veTen({x:P.x,y:P.y-u.lift},ten,loi[cat])}
+  if(!coCay)veCay();
+  // tên và khung chat luôn nằm trên cây cho dễ đọc
+  for(const d of ds)if(d.o)veTen(d.o,d.o.n,loi[d.c]);else veTen({x:P.x,y:P.y-u.lift},ten,loi[cat]);
   if(Date.now()-slash<180)veChem(P);
   if(ride)g.drawImage(IM.ufo,u.x,u.y);
 }
