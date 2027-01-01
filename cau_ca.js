@@ -147,19 +147,22 @@ draw=function(){
     g.drawImage(npcImg,(Math.floor(Date.now()/260)%6)*48,0,48,40,NPC[0]-24,NPC[1]-34,48,40);
     veTen({x:NPC[0],y:NPC[1]-4},'Mèo ngư dân');
   }
-  for(const c in others){const o=others[c];if(o.map==P.map&&Date.now()-o.at<3000)nonLa(o,c)}
+  for(const c in others){const o=others[c];if(o.map==P.map&&Date.now()-o.at<3000)nonLa(o,c);if(P.map=='lake'&&o.cau)veDay(o,...o.cau)}
   if(!ride)nonLa(P,cat);
   if(!cau||!cau.o)return;
   if(cau.buoc=='cho'&&P.map!='lake'){cau=null;return}
   const now=Date.now();
   if(cau.buoc=='cho'&&now>=cau.t){cau.buoc='can';cau.t=now+1000;keuLai(chatKeu)}
   else if(cau.buoc=='can'&&now>cau.t){cau=null;return toast('Chậm mất rồi, cá đi mất!')}
-  const [x,y]=cau.o, nhun=cau.buoc=='can'?3:(now/400&1);
-  g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.moveTo(P.x+P.face*10,P.y-28);g.lineTo(x,y+nhun);g.stroke();
-  g.strokeStyle=CAN[cau.rod][4];g.lineWidth=2;g.beginPath();g.moveTo(P.x,P.y-10);g.lineTo(P.x+P.face*10,P.y-28);g.stroke();
-  g.drawImage(A.phao,x-4,y+nhun-5);
-  if(cau.buoc=='can')g.drawImage(A.bao,P.x-9,P.y-72+(now/100&1));
+  veDay(P,...cau.o,cau.rod,cau.buoc);
 };
+function veDay(p,x,y,rod,buoc){
+  const now=Date.now(), nhun=buoc=='can'?3:(now/400&1);
+  g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.moveTo(p.x+p.face*10,p.y-28);g.lineTo(x,y+nhun);g.stroke();
+  g.strokeStyle=CAN[rod][4];g.lineWidth=2;g.beginPath();g.moveTo(p.x,p.y-10);g.lineTo(p.x+p.face*10,p.y-28);g.stroke();
+  g.drawImage(A.phao,x-4,y+nhun-5);
+  if(buoc=='can')g.drawImage(A.bao,p.x-9,p.y-72+(now/100&1));
+}
 // --- nút túi đồ ---
 $('#hud').insertAdjacentHTML('beforeend','<button class="b" id="tui"><img src="assets/cc_tui.png" alt="Túi đồ"></button>');
 $('#tui').onclick=()=>{if(!ride&&!cau)tui()};

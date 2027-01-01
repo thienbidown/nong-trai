@@ -2,8 +2,8 @@
 const XOAY=[1120,1192], MEO_CB=[200,190], RUONG=[320,130], CONG=[540,180], RONG={hub:840,dg:960};
 const BAC=[['Thường','#8a7f76'],['Tốt','#2f7fc4'],['Hiếm','#c98a12']];
 const VK={ // tên, bậc, sát thương, tầm, hồi (ms), màu
-  go:['Kiếm gỗ',0,10,42,300,'#b07a45'],sat:['Kiếm sắt',0,16,44,300,'#cfd6dc'],giao:['Giáo tre',0,14,62,350,'#8fb84a'],
-  bac:['Kiếm bạc',1,24,48,280,'#eef6ff'],bua:['Búa đá',1,38,44,600,'#9a948e'],thien:['Kiếm Thuận Thiên',2,50,58,260,'#ffd84a']};
+  go:['Kiếm gỗ',0,10,42,300,'#b07a45'],sat:['Kiếm sắt',0,15,44,300,'#cfd6dc'],giao:['Giáo tre',0,14,62,350,'#8fb84a'],
+  bac:['Kiếm bạc',1,20,48,280,'#eef6ff'],bua:['Búa đá',1,31,44,700,'#9a948e'],thien:['Kiếm Thuận Thiên',2,30,54,260,'#ffd84a']};
 const GIAP={ // tên, bậc, % giảm sát thương, màu
   vai:['Áo vải',0,10,'#5b79a8'],tre:['Giáp tre',0,20,'#8fb84a'],sat:['Giáp sắt',1,35,'#aab4bd'],rua:['Giáp mai rùa',2,55,'#3f8a4f']};
 const D=()=>me.dg||(me.dg={vk:{},giap:{},cam:'',mac:''});
@@ -217,13 +217,14 @@ function chieuTrum(dt){
 guiViTri=function(vx,vy){
   const now=Date.now(), nhom=dong()&&P.map=='dg';
   const lbid=phong&&phong.chu?phong.id:'', xin=phong&&phong.che=='khach'?phong.id:'', lb=lbid?phong.ds:null;
-  const moi=[P.moving,P.face,P.map,Math.round(vx/40),Math.round(vy/40),lbid,xin,lb&&lb.join(),mau<=0].join();
+  const cc=cau&&cau.o?[...cau.o,cau.rod,cau.buoc]:0;
+  const moi=[''+cc,P.moving,P.face,P.map,Math.round(vx/40),Math.round(vy/40),lbid,xin,lb&&lb.join(),mau<=0].join();
   let cho=moi!=truoc?80:P.moving?180:1000;
   // trong ải đồng đội: đều khoảng 4 lần/giây để không vượt hạn mức
   if(nhom)cho=tran.chu&&!tran.thang||P.moving||moi!=truoc||tran.hit.length||tran.xinBinh||slash!=tran.daGui?230:800;
   if(!san||now-lanGui<cho)return;
   lanGui=now;truoc=moi;
-  const p={cat,n:ten,x:Math.round(P.x),y:Math.round(P.y),vx:Math.round(vx),vy:Math.round(vy),map:P.map,face:P.face,moving:P.moving,
+  const p={cat,n:ten,x:Math.round(P.x),y:Math.round(P.y),vx:Math.round(vx),vy:Math.round(vy),map:P.map,face:P.face,moving:P.moving,cau:cc,
     doi:tran?tran.id:'',mau,lbid,lb,xin,chem:nhom?slash:0,hit:null,xinBinh:0,ht:null};
   if(nhom){
     tran.daGui=slash;
@@ -320,6 +321,15 @@ setInterval(()=>{
 },400);
 
 // ----- hình vẽ -----
+// ctx.filter rất chậm trên điện thoại: tô trắng / xám một lần rồi dùng lại
+const nhoAnh=new Map;
+function to(anh,mau){
+  if(!anh.width)return anh;
+  let m=nhoAnh.get(anh);if(!m)nhoAnh.set(anh,m={});
+  if(!m[mau]){const c=m[mau]=document.createElement('canvas');c.width=anh.width;c.height=anh.height;const x=c.getContext('2d');
+    x.drawImage(anh,0,0);x.globalCompositeOperation='source-atop';x.fillStyle=mau;x.fillRect(0,0,c.width,c.height)}
+  return m[mau];
+}
 const o=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w,h)};
 const tron=(x,y,a,b,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,0,0,7);g.fill()};
 const bienHam=(t,x,y)=>{g.font='16px Pixel,monospace';g.textAlign='center';o(x-g.measureText(t).width/2-4,y-13,g.measureText(t).width+8,18,'#f5d9a0');g.fillStyle='#4a2c17';g.fillText(t,x,y)};
@@ -336,8 +346,8 @@ veChem=function(p){
 function veNhanVat(p,c){
   const guc=P.map=='dg'&&(p===P?mau:p.mau)<=0;
   if(guc){
-    g.save();g.translate(p.x,p.y-9);g.rotate(Math.PI/2);g.filter='grayscale(1)';
-    g.drawImage(IM.cats[c],0,0,32,32,-16,-16,32,32);g.restore();
+    g.save();g.translate(p.x,p.y-9);g.rotate(Math.PI/2);
+    g.drawImage(to(IM.cats[c],'#777c'),0,0,32,32,-16,-16,32,32);g.restore();
     return kh_(HA.guc,Math.floor(Date.now()/150)%4,32,16,p.x-16,p.y-30);
   }
   drawCat(p,c);const dg=farms[c]?.dg;if(!dg)return;
@@ -368,20 +378,19 @@ function veHam(){
   for(const q of quai){
     if(q.hp<=0)continue;
     const [,,,r]=LOAI[q.k], max=q.max, [w,h]=q.k=='trum'?[96,72]:[48,32];
-    g.filter=performance.now()-q.trung<100?'brightness(3)':'none';
-    if(q.k!='trum')kh_(HA[q.k],Math.floor(t/110)%4,w,h,q.x-w/2,q.y-h/2);
+    let sang_=performance.now()-q.trung<100?'#fffc':'';
+    if(q.k!='trum')kh_(sang_?to(HA[q.k],sang_):HA[q.k],Math.floor(t/110)%4,w,h,q.x-w/2,q.y-h/2);
     else{
       const phai=q.st?q.phai:P.x>q.x, k=q.st=='gong'?4:q.st=='phun'?5:q.st=='lao'?Math.floor(t/60)%4:Math.floor(t/170)%4;
       if(q.st=='gong'){
         if(q.chieu==1){g.strokeStyle='rgba(255,80,40,.45)';g.lineWidth=34;g.beginPath();g.moveTo(q.x,q.y+10);g.lineTo(q.x+Math.cos(q.goc)*230,q.y+10+Math.sin(q.goc)*230);g.stroke()}
-        if(t/90&1)g.filter='brightness(1.8)';
+        if(t/90&1)sang_='#fff7';
       }
       tron(q.x,q.y+32,42,8,'rgba(0,0,0,.35)');
       g.save();g.translate(q.x,q.y);if(phai)g.scale(-1,1);
       if(q.st=='lao')for(const i of [2,1]){g.globalAlpha=.25;kh_(HA.trum,k,96,72,-48+i*22,-40)}
-      g.globalAlpha=1;kh_(HA.trum,k,96,72,-48,-40);g.restore();
+      g.globalAlpha=1;kh_(sang_?to(HA.trum,sang_):HA.trum,k,96,72,-48,-40);g.restore();
     }
-    g.filter='none';
     o(q.x-16,q.y-r-9,32,4,'#000');o(q.x-16,q.y-r-9,32*Math.max(0,q.hp)/max,4,'#e33');
   }
   for(const v of vung){

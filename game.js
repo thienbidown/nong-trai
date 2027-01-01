@@ -172,7 +172,7 @@ function act(){
 }
 const xuKeu=snd('giao_dich.wav',.6);
 const mapKeu=snd('tuong_tac.wav',.8), chatKeu=snd('tuong_tac.wav',.8), ufoKeu=snd('ufo.wav',.5);
-const keuLai=a=>{a.currentTime=0;phat(a)};
+const keuLai=a=>{const t=performance.now();if(t-a.luc<120)return;a.luc=t;a.currentTime=0;phat(a)};
 let tabShop='mua';
 const hinhHat=t=>`<i class="hinh" style="background:url(assets/hat.png) -${t*48}px 0/144px 48px"></i>`;
 const hoa=t=>t[0].toUpperCase()+t.slice(1);
@@ -326,7 +326,7 @@ $('#map').onclick=()=>{if(!ride)keuLai(mapKeu);if(!ride)menu(`Đi sang ${P.map==
 const KEY={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r'};
 onkeydown=e=>{if(!me||e.target.tagName=='INPUT')return;if(KEY[e.key])keys[KEY[e.key]]=1;if(e.key=='e')act();if(e.key=='q')water();if(e.key==' ')attack()};
 onkeyup=e=>{if(KEY[e.key])keys[KEY[e.key]]=0};
-onresize=()=>{const r=devicePixelRatio||1;cv.width=Math.round(innerWidth*r);cv.height=Math.round(innerHeight*r);cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px'};onresize();
+onresize=()=>{const r=Math.min(2,devicePixelRatio||1);cv.width=Math.round(innerWidth*r);cv.height=Math.round(innerHeight*r);cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px'};onresize();
 // iOS đổi kích thước chậm một nhịp sau khi xoay máy
 addEventListener('orientationchange',()=>setTimeout(onresize,350));
 // Chặn menu hiện ra khi đè lâu (trừ ô nhập email/mật khẩu)
