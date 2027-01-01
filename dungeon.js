@@ -9,6 +9,8 @@ const GIAP={ // tên, bậc, % giảm sát thương, màu
 const D=()=>me.dg||(me.dg={vk:{},giap:{},cam:'',mac:''});
 const trongHam=()=>P.map=='hub'||P.map=='dg';
 const gan=(a,r)=>Math.hypot(P.x-a[0],P.y-a[1])<r;
+// cả đoạn cầu phía dưới tính là gần xoáy, ở đó không câu cá
+const oXoay=()=>Math.abs(P.x-XOAY[0])<60&&P.y>990&&P.y<1220;
 const DUNG_NHAM=[[250,230,70,34],[520,170,60,28],[700,270,80,34]]; // x,y, bán kính ngang, dọc
 
 // ảnh và âm thanh của hầm: assets/ham_*
@@ -169,7 +171,7 @@ draw=function(){
   drawHam();
   if(P.map=='lake'){
     kh_(HA.xoay,Math.floor(Date.now()/150)%4,64,48,XOAY[0]-32,XOAY[1]-24);
-    if(!hut&&gan(XOAY,55))bienHam('Bấm Tương tác',XOAY[0],XOAY[1]-64);
+    if(!hut&&oXoay())bienHam('Bấm Tương tác',XOAY[0],XOAY[1]-64);
   }
 };
 
@@ -177,7 +179,7 @@ draw=function(){
 const actHam=act;
 act=function(){
   if(hut||busy())return;
-  if(P.map=='lake'&&gan(XOAY,55)&&!cau){hut={t:performance.now()};keuLai(S.xoay);return}
+  if(P.map=='lake'&&oXoay()&&!cau){hut={t:performance.now()};keuLai(S.xoay);return}
   if(!trongHam())return actHam();
   keuLai(bam);
   if(P.map=='dg'){if(!quai.length&&gan([900,220],50))sang('hub',480,220);return}
@@ -217,6 +219,7 @@ $('#map').onclick=()=>hut?0:trongHam()?menu('Rời hầm về hồ Gươm?',[['�
 
 // bấm ngay khi chạm, nên vừa giữ cần di chuyển vừa đánh hoặc tương tác được
 for(const id of ['#atk','#use','#water']){
-  const b=$(id), f=b.onclick;b.onclick=null;
+  // nút Tương tác phải gọi act mới nhất (đã gồm xoáy nước, NPC, rương, cổng)
+  const b=$(id), f=id=='#use'?()=>act():b.onclick;b.onclick=null;
   b.onpointerdown=e=>{e.preventDefault();f()};
 }
