@@ -157,7 +157,7 @@ function thanhHat(){
 function act(){
   bam.currentTime=0;phat(bam);
   if(busy())return;
-  if(P.map=='street'){if(Math.abs(P.x-TIEM_PK)<70)tiemPK();return}
+  if(P.map=='street'){if(hoiCo())return;if(Math.abs(P.x-TIEM_PK)<70)tiemPK();return}
   if(Math.hypot(P.x-SHOP[0],P.y-SHOP[1])<75)return shop();
   const i=near();if(i<0)return toast('Lại gần thửa ruộng hoặc Tháp Rùa');
   const c=me.crops[i];
@@ -263,7 +263,7 @@ function draw(){
   if(u.show)ds.push({p:P,c:cat,lift:u.lift,sau:u.lift?9999:P.y});
   ds.sort((a,b)=>a.sau-b.sau);
   let coCay=P.map!='street';
-  const veCay=()=>{g.drawImage(IM.trees,0,0);coCay=true};
+  const veCay=()=>{g.drawImage(IM.trees,0,0);veCo();coCay=true};
   for(const d of ds){
     if(!coCay&&d.sau>=GOC_CAY)veCay();
     drawCat(d.p,d.c,d.lift);if(d.o&&Date.now()-d.o.slash<180)veChem(d.o);
@@ -353,6 +353,7 @@ async function noiMang(){
       o.slash=Date.now();
       if(o.map==P.map&&Math.hypot(o.x-P.x,o.y-P.y)<250)keu();
     })
+    .on('broadcast',{event:'co'},({payload:m})=>nhanCo(m))
     .on('broadcast',{event:'c'},({payload:m})=>themTin(m))
     .on('postgres_changes',{event:'*',schema:'public',table:'players'},({new:r})=>{if(r.cat!==undefined&&r.cat!=cat)farms[r.cat]=r.data})
     .subscribe(s=>{san=s=='SUBSCRIBED'});
