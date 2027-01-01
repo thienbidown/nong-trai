@@ -1,5 +1,5 @@
 // ===== Cờ vua ở quán trà đá (phố) =====
-const BAN=[77,272], BXH=[166,256];
+const BAN=[205,272], BXH=[166,256];
 // quân cờ pixel 12x13: viền tự thêm
 const HINH={p:'............|............|............|.....##.....|....####....|....####....|.....##.....|....####....|.....##.....|....####....|...######...|..########..|..########..',
 r:'............|............|..##.##.##..|..########..|...######...|....####....|....####....|....####....|....####....|...######...|..########..|.##########.|.##########.',
@@ -17,12 +17,15 @@ for(const mau of 'wb')for(const k in HINH){
 document.head.insertAdjacentHTML('beforeend',`<style>
 #co{position:fixed;inset:0;z-index:3;background:#000a;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;gap:10px;font-family:Pixel,monospace;color:#4a2c17}
 #co[hidden]{display:none}
-#co .bc{display:grid;grid-template-columns:repeat(8,var(--o));--o:min(44px,calc((100vh - 24px)/8),calc((100vw - 16px)/8));border:4px solid #7a4a26}
+#co .bc{display:grid;grid-template-columns:repeat(8,var(--o));--o:min(44px,calc((100dvh - 40px)/8),calc((100vw - 250px)/8));border:16px solid transparent;border-image:url(assets/khung.png) 8 fill/16px}
 #co .bc i{width:var(--o);height:var(--o);background:#f0d9a8 center/90% no-repeat;image-rendering:pixelated}
 #co .bc i.t{background-color:#b9804a}#co .bc i.c{box-shadow:inset 0 0 0 3px #2f7fc4}#co .bc i.d{box-shadow:inset 0 0 0 4px #3f9a55}#co .bc i.h{background-color:#e0685a}
-#co .p{background:#fbe3b0;border:4px solid #7a4a26;padding:8px;width:180px;text-align:center}
-#co button{font:inherit;margin:3px;padding:6px 8px;background:#f4b52c;border:2px solid #4a2c17;color:#4a2c17}
+#co .p{border:16px solid transparent;border-image:url(assets/khung.png) 8 fill/16px;image-rendering:pixelated;padding:0 4px;width:200px;text-align:center;max-height:96dvh;overflow:auto}
+#co button{font:inherit;margin:3px;padding:2px 6px;background:none;border:6px solid transparent;border-image:url(assets/o_sang.png) 3 fill/6px;image-rendering:pixelated;color:#4a2c17;cursor:pointer}
 #co .pc{width:40px;height:40px;image-rendering:pixelated}</style>`);
+// âm thanh cờ vua
+const KEU={};for(const n of ['bat_dau','di','an','chieu','thang','thua'])KEU[n]=snd(`co_${n}.wav`,.7);
+const keuNuoc=san=>keuLai(KEU[/[+#]/.test(san)?'chieu':san.includes('x')?'an':'di']);
 const cv_=document.createElement('div');cv_.id='co';cv_.hidden=true;document.body.append(cv_);
 let cho=false, loiMoi=null, chonO=null, choPhong=null, thay=0;
 const diem=c=>farms[c]?.co??100;
@@ -42,7 +45,7 @@ function dongCo(){cv_.hidden=true;cho=false}
 function gop(s){
   const v=me.van;if(!s||!v||s.id!=v.id)return;
   let doi=false;
-  if(s.m.length>v.m.length){v.m=[...s.m];v.xin=s.xin;chonO=choPhong=null;doi=true;keuLai(bam)}
+  if(s.m.length>v.m.length){v.m=[...s.m];v.xin=s.xin;chonO=choPhong=null;doi=true;keuNuoc(v.m[v.m.length-1])}
   else if(s.m.length==v.m.length&&s.xin&&!v.xin){v.xin=s.xin;doi=true}
   if(s.kq&&!v.kq){v.kq=s.kq;doi=true}
   if(doi){tinhDiem();save();veBanCo()}
@@ -52,6 +55,7 @@ function tinhDiem(){
   const toi=v.w==cat?0:1, ta=v.d[toi], ho=v.d[1-toi];
   const them=v.kq=='h'?Math.sign(ho-ta):v.kq==(toi?'b':'w')?7:-5;
   me.co=(me.co??100)+them;v.tinh=them;me.cu=v;cho=false;
+  if(them>0)keuLai(KEU.thang);else if(them<0)keuLai(KEU.thua);
   toast(`Ván cờ kết thúc: ${them>0?'+':''}${them} điểm`);
 }
 function nhanCo(m){
@@ -63,17 +67,17 @@ function nhanCo(m){
   }else if(m.t=='vao'){
     if(m.den!=cat||!cho||(me.van&&!me.van.kq))return;
     const [w,b]=Math.random()<.5?[cat,m.tu]:[m.tu,cat];
-    me.van={id:Date.now(),w,b,m:[],d:[diem(w),diem(b)],kq:null};cho=false;thay=Date.now();save();guiVan();veBanCo();
+    me.van={id:Date.now(),w,b,m:[],d:[diem(w),diem(b)],kq:null};keuLai(KEU.bat_dau);cho=false;thay=Date.now();save();guiVan();veBanCo();
   }else{
     const v=m.v;
-    if(cho&&!v.kq&&(v.w==cat||v.b==cat)&&me.van?.id!=v.id){me.van={...v,tinh:0};cho=false;save();veBanCo()}
+    if(cho&&!v.kq&&(v.w==cat||v.b==cat)&&me.van?.id!=v.id){me.van={...v,tinh:0};keuLai(KEU.bat_dau);cho=false;save();veBanCo()}
     if(me.van?.id==v.id){thay=Date.now();gop(v);if(me.van.kq&&!v.kq)guiVan()}
   }
 }
 function xong(kq){me.van.kq=kq;tinhDiem();save();guiVan();veBanCo()}
 function di(from,to,promotion){
   const v=me.van,c=dung(v),r=c.move({from,to,promotion});if(!r)return;
-  v.m.push(r.san);v.xin=null;chonO=choPhong=null;keuLai(bam);
+  v.m.push(r.san);v.xin=null;chonO=choPhong=null;keuNuoc(r.san);
   if(c.game_over())v.kq=c.in_checkmate()?r.color:'h';
   tinhDiem();save();guiVan();veBanCo();
 }
@@ -124,15 +128,11 @@ function moBXH(){
 // bấm tương tác ở phố
 function hoiCo(){
   if(!cv_.hidden)return true;
-  if(Math.abs(P.x-BAN[0])<50){moCo();return true}
+  if(Math.abs(P.x-BAN[0])<28){moCo();return true}
   if(Math.abs(P.x-BXH[0])<30){moBXH();return true}
   return false;
 }
 function veCo(){
-  const [x,y]=BAN;
-  g.fillStyle='#4a2c17';g.fillRect(x-10,y-6,20,12);
-  for(let i=0;i<32;i++){g.fillStyle=(i%8+(i>>3))%2?'#8a562e':'#f5d9a0';g.fillRect(x-8+i%8*2,y-4+(i>>3)*2,2,2)}
-  g.fillStyle='#fff';g.fillRect(x-5,y-8,2,4);g.fillStyle='#2b1d22';g.fillRect(x+4,y-7,2,4);
   const [a,b]=BXH;
   g.fillStyle='#4a2c17';g.fillRect(a-9,b-18,1,8);g.fillRect(a+8,b-18,1,8);g.fillRect(a-14,b-11,28,22);
   g.fillStyle='#fbe3b0';g.fillRect(a-12,b-9,24,18);
