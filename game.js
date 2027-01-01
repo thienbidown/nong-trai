@@ -154,7 +154,8 @@ function thanhHat(){
 }
 function act(){
   bam.currentTime=0;phat(bam);
-  if(busy()||P.map!='lake')return;
+  if(busy())return;
+  if(P.map=='street'){if(Math.abs(P.x-TIEM_PK)<70)tiemPK();return}
   if(Math.hypot(P.x-SHOP[0],P.y-SHOP[1])<75)return shop();
   const i=near();if(i<0)return toast('Lại gần thửa ruộng hoặc Tháp Rùa');
   const c=me.crops[i];
@@ -226,7 +227,9 @@ function ufo(){
 function drawCat(p,c,lift=0){
   const row=p.moving?(p.face<0?2:1):0, f=Math.floor(Date.now()/(p.moving?110:260))%6;
   const z=g.getTransform().a, khop=v=>Math.round(v*z)/z;
-  g.drawImage(IM.cats[c],f*32,row*32,32,32,khop(p.x-16),khop(p.y-30-lift),32,32);
+  const x=khop(p.x-16), y=khop(p.y-30-lift);
+  g.drawImage(IM.cats[c],f*32,row*32,32,32,x,y,32,32);
+  if(typeof veDo=='function')veDo(c,x,y,row,f);
 }
 const GOC_CAY=298;
 function draw(){
@@ -361,7 +364,7 @@ function lamMuot(dt){
 function veTen(p,n,loiNoi){
   if(!n)return;
   g.font='16px Pixel, monospace';g.textAlign='center';g.lineJoin='miter';g.miterLimit=2;g.lineWidth=3;g.strokeStyle='#4a2c17';
-  g.fillStyle='#fff';g.strokeText(n,p.x,p.y-33);g.fillText(n,p.x,p.y-33);
+  g.fillStyle='#fff';g.strokeText(n,p.x,p.y-36);g.fillText(n,p.x,p.y-36);
   if(loiNoi&&Date.now()-loiNoi.at<5000){
     const t=loiNoi.t.length>28?loiNoi.t.slice(0,27)+'…':loiNoi.t, w=g.measureText(t).width+10;
     g.fillStyle='#fff';g.fillRect(p.x-w/2,p.y-66,w,18);g.fillStyle='#4a2c17';g.fillText(t,p.x,p.y-53);
