@@ -61,12 +61,17 @@ function nuoc(){
     if(!walk(x,y)&&Math.abs(mapData[i]-63)+Math.abs(mapData[i+1]-131)+Math.abs(mapData[i+2]-134)<45)return [x,y];
   }
 }
+// --- âm thanh câu cá ---
+const AC={};for(const n of ['quang','can','duoc','song','rua'])AC[n]=snd(`cc_${n}.wav`,.6);
+const quay=snd('cc_quay.wav',.35,true);
+const tiengQuay=bat=>{if(!bat)quay.pause();else if(quay.paused)phat(quay)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)quay.pause()});
 // --- thả cần, chờ, giật ---
 let cau=null, giu=false;
 function tha_can(o){
   const f=F();if(f.rod<0)return toast('Gặp mèo ngư dân ở Tháp Rùa để nhận cần');
   let m=f.bait;if(m<0||!f.moi[m])return toast('Chưa có mồi: mua ở mèo ngư dân hoặc gắn mồi trong túi đồ');
-  f.moi[m]--;save();
+  f.moi[m]--;save();keuLai(AC.quang);
   cau={o,m,rod:f.rod,buoc:'cho',t:Date.now()+(3000+Math.random()*4000)*CAN[f.rod][3]*MOI[m][3]};
 }
 function chonCa(m){
@@ -110,8 +115,9 @@ function keoCa(t){
   const rung=trung?Math.sin(t/50):0;k.drawImage(A['ca'+c.i],81+rung,133-c.ca);
   const cao=Math.max(0,H*c.p)|0;o_(115,145-cao,10,cao,c.p<.3?'#e0483a':c.p<.65?'#f4b030':'#6fce45');o_(116,145-cao,2,cao,'#fff6');
   k.fillStyle='#4a2c17';k.font='16px Pixel,monospace';k.textAlign='center';k.fillText('GIỮ',54,80);k.fillText('↑',54,96);k.fillText(Math.min(100,c.p*100|0)+'%',145,84);
+  tiengQuay(giu&&c.p>0&&c.p<1);
   if(c.p>=1)return duoc(c);
-  if(c.p<=0){kh.remove();cau=null;return toast('Cá sổng mất rồi!')}
+  if(c.p<=0){kh.remove();cau=null;keuLai(AC.song);return toast('Cá sổng mất rồi!')}
   requestAnimationFrame(keoCa);
 }
 function duoc(c){
@@ -120,7 +126,7 @@ function duoc(c){
     f.bag[key]=(f.bag[key]||0)+1;tin=`Câu được ${CA[i][0]} (${gia} xu)`}
   else{me.xu+=200;f.danhHieu=1}
   if(!f.non&&f.so.every(Boolean)){f.non=1;tin=(tin?tin+'. ':'')+'Đủ bộ, được tặng nón lá!'}
-  save();cau=null;
+  save();cau=null;keuLai(i<4?AC.duoc:AC.rua);
   if(i<4){kh.remove();return toast(tin)}
   cuRua();
 }
@@ -152,8 +158,8 @@ draw=function(){
   if(!cau||!cau.o)return;
   if(cau.buoc=='cho'&&P.map!='lake'){cau=null;return}
   const now=Date.now();
-  if(cau.buoc=='cho'&&now>=cau.t){cau.buoc='can';cau.t=now+1000;keuLai(chatKeu)}
-  else if(cau.buoc=='can'&&now>cau.t){cau=null;return toast('Chậm mất rồi, cá đi mất!')}
+  if(cau.buoc=='cho'&&now>=cau.t){cau.buoc='can';cau.t=now+1000;keuLai(AC.can)}
+  else if(cau.buoc=='can'&&now>cau.t){cau=null;keuLai(AC.song);return toast('Chậm mất rồi, cá đi mất!')}
   veDay(P,...cau.o,cau.rod,cau.buoc);
 };
 function veDay(p,x,y,rod,buoc){

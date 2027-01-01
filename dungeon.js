@@ -14,7 +14,7 @@ const oXoay=()=>Math.abs(P.x-XOAY[0])<60&&P.y>990&&P.y<1220;
 const DUNG_NHAM=[[250,230,70,34],[520,170,60,28],[700,270,80,34]]; // x,y, bán kính ngang, dọc
 
 // ảnh và âm thanh của hầm: assets/ham_*
-const HA={};for(const n of ['doi','cua','trum','ruong','cong','xoay','dungnham','cau','vukhi','giap','ngoc','meo_cb','nen','lua','no','hub','binh_mau','hoi','guc','to_doi'])HA[n]=img('ham_'+n);
+const HA={};for(const n of ['doi','cua','trum','ruong','cong','xoay','dungnham','cau','vukhi','giap','ngoc','meo_cb','nen','lua','no','hub','binh_mau','hoi','guc','to_doi','bua'])HA[n]=img('ham_'+n);
 const S={};for(const n of ['chem','trung','dau','chet','ruong','xoay','cong','thang','thua','phun','lao','no'])S[n]=snd(`ham_${n}.wav`,.6);
 const kh_=(a,i,w,h,x,y,W=w,Hh=h)=>g.drawImage(a,i*w,0,w,h,x,y,W,Hh);
 
@@ -335,7 +335,8 @@ const tron=(x,y,a,b,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,0,0,7);g.
 const bienHam=(t,x,y)=>{g.font='16px Pixel,monospace';g.textAlign='center';o(x-g.measureText(t).width/2-4,y-13,g.measureText(t).width+8,18,'#f5d9a0');g.fillStyle='#4a2c17';g.fillText(t,x,y)};
 function veKiem(x,y,goc,id){
   const i=Object.keys(VK).indexOf(id), dai=VK[id][3]/2+6;g.save();g.translate(x,y);g.rotate(goc);
-  kh_(HA.vukhi,i,16,64,-6,-dai+4,12,dai);g.restore();
+  if(id=='bua')g.drawImage(HA.bua,-12,-dai+4,24,dai);else kh_(HA.vukhi,i,16,64,-6,-dai+4,12,dai);
+  g.restore();
 }
 veChem=function(p){
   const c=p===P?cat:p.cat, id=farms[c]?.dg?.cam;
@@ -353,6 +354,9 @@ function veNhanVat(p,c){
   drawCat(p,c);const dg=farms[c]?.dg;if(!dg)return;
   if(GIAP[dg.mac])kh_(HA.giap,Object.keys(GIAP).indexOf(dg.mac),16,10,p.x-8,p.y-13);
   if(dg.cam&&Date.now()-(p===P?slash:p.slash||0)>=180)veKiem(p.x+p.face*12,p.y-8,p.face*.5,dg.cam);
+  // đồ bậc Hiếm lấp lánh
+  if(VK[dg.cam]?.[1]==2||GIAP[dg.mac]?.[1]==2)for(let i=0;i<3;i++){const u=(Date.now()/900+i/3)%1,x=p.x+Math.sin(i*2.6)*16,y=p.y-4-u*26;
+    o(x-1,y,3,1,'#fff2a8');o(x,y-1,1,3,'#fff2a8')}
 }
 function veCong(x,y,t){kh_(HA.cong,Math.floor(t/140)%4,96,96,x-48,y-90)}
 function veHam(){
@@ -465,7 +469,7 @@ const tuiCu=tui;
 tui=function(tab=0){
   if(tab!=4)return tuiCu(tab);
   const hang=(loai,bo,slot,phu)=>Object.keys(D()[loai]).map(k=>{const v=bo[k],dang=D()[slot]==k;
-    return [loai=='vk'?bieuTuong('vukhi',Object.keys(VK).indexOf(k),16,64):bieuTuong('giap',Object.keys(GIAP).indexOf(k),16,10),v[0],`${BAC[v[1]][0]} · ${phu(v)}`,dang?'Tháo':'Dùng',()=>{D()[slot]=dang?'':k;save();tui(4)}]});
+    return [loai=='vk'?k=='bua'?bieuTuong('bua',0,32,64):bieuTuong('vukhi',Object.keys(VK).indexOf(k),16,64):bieuTuong('giap',Object.keys(GIAP).indexOf(k),16,10),v[0],`${BAC[v[1]][0]} · ${phu(v)}`,dang?'Tháo':'Dùng',()=>{D()[slot]=dang?'':k;save();tui(4)}]});
   const rows=[...hang('vk',VK,'cam',v=>`sát thương ${v[2]}`),...hang('giap',GIAP,'mac',v=>`giảm ${v[2]}% sát thương`)];
   bang('Túi đồ',TAB,4,rows.length?rows:[['','Trống','Xuống đáy hồ gặp Mèo chiến binh']],tui);
 };
