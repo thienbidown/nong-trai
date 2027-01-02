@@ -237,9 +237,10 @@ const GOC_CAY=298;
 function draw(){
   const lake=P.map=='lake', mw=lake?2240:832, mh=lake?1600:360;
   const u=ufo();
-  const W=cv.width,H=cv.height,z=Math.max(1,Math.round(H/360),Math.ceil(W/mw),Math.ceil(H/mh));
+  const W=cv.width,H=cv.height,pho=P.map=='street',
+    z=pho?Math.max(H/360,W/mw):Math.max(1,Math.round(H/360),Math.ceil(W/mw),Math.ceil(H/mh)); // phố: luôn thấy trọn dãy nhà
   const khop=v=>Math.round(v*z)/z; // bám đúng điểm ảnh màn hình
-  const cx=khop(clamp(P.x-W/z/2,0,mw-W/z)), cy=khop(clamp(P.y-H/z/2,0,mh-H/z));
+  const cx=khop(clamp(P.x-W/z/2,0,mw-W/z)), cy=khop(pho?mh-H/z:clamp(P.y-H/z/2,0,mh-H/z)); // phố: bám đáy, chỉ trượt ngang
   g.setTransform(1,0,0,1,0,0);g.fillStyle='#bfe6ff';g.fillRect(0,0,W,H);
   g.setTransform(z,0,0,z,-cx*z,-cy*z);g.imageSmoothingEnabled=false;
   g.drawImage(IM[P.map],0,0);

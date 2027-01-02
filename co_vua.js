@@ -1,5 +1,5 @@
 // ===== Cờ vua ở quán trà đá (phố) =====
-const BAN=[205,272], BXH=[166,256];
+const BAN=[122,272], BXH=[166,256];
 // quân cờ pixel 12x13: viền tự thêm
 const HINH={p:'............|............|............|.....##.....|....####....|....####....|.....##.....|....####....|.....##.....|....####....|...######...|..########..|..########..',
 r:'............|............|..##.##.##..|..########..|...######...|....####....|....####....|....####....|....####....|...######...|..########..|.##########.|.##########.',
@@ -123,7 +123,7 @@ cv_.onclick=e=>{
 function moBXH(){
   const ds=Object.keys(farms).map(Number).sort((a,b)=>diem(b)-diem(a));
   cv_.hidden=false;
-  cv_.innerHTML=`<div class="p"><b>Xếp hạng cờ vua</b><hr>${ds.map((c,i)=>`${i+1}. ${NAMES[c]}: <b>${diem(c)}</b>`).join('<br>')}<br><button data-a="dong">Đóng</button></div>`;
+  cv_.innerHTML=`<div class="p"><b>Xếp hạng cờ vua</b><hr>${ds.map((c,i)=>`${i+1}. ${c==cat?ten:others[c]?.n||farms[c].ten||'Chưa có tên'}: <b>${diem(c)}</b>`).join('<br>')}<br><button data-a="dong">Đóng</button></div>`;
 }
 // bấm tương tác ở phố
 function hoiCo(){
@@ -141,6 +141,7 @@ function veCo(){
 // nhịp: gửi lại để không mất nước đi, và nhận kết quả đã lưu của đối thủ
 setInterval(()=>{
   if(!me)return;
+  if(ten&&me.ten!=ten){me.ten=ten;save()} // lưu tên để bảng xếp hạng hiện cả khi vắng
   if(cho&&!cv_.hidden)gui('co',{t:'moi',tu:cat});
   const v=me.van;if(!v||v.kq)return;
   const o=farms[doiThu(v)];gop(o?.van);gop(o?.cu);
