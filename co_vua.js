@@ -22,6 +22,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #co .bc i.t{background-color:#b9804a}#co .bc i.c{box-shadow:inset 0 0 0 3px #2f7fc4}#co .bc i.d{box-shadow:inset 0 0 0 4px #3f9a55}#co .bc i.h{background-color:#e0685a}
 #co .p{border:16px solid transparent;border-image:url(assets/khung.png) 8 fill/16px;image-rendering:pixelated;padding:0 4px;width:200px;text-align:center;max-height:96dvh;overflow:auto}
 #co button{font:inherit;margin:3px;padding:2px 6px;background:none;border:6px solid transparent;border-image:url(assets/o_sang.png) 3 fill/6px;image-rendering:pixelated;color:#4a2c17;cursor:pointer}
+#co .p{touch-action:pan-y;font-size:clamp(12px,4.2vh,18px);line-height:1.2;-webkit-text-size-adjust:100%;text-size-adjust:100%}#co button{touch-action:manipulation}
+#co .x{position:fixed;left:calc(8px + env(safe-area-inset-left));top:8px;width:48px;height:48px;z-index:4}
 #co .pc{width:40px;height:40px;image-rendering:pixelated}</style>`);
 // âm thanh cờ vua
 const KEU={};for(const n of ['bat_dau','di','an','chieu','thang','thua'])KEU[n]=snd(`co_${n}.wav`,.7);
@@ -86,6 +88,7 @@ function veBanCo(){
   const v=me.van;
   if(cho||!v){cv_.innerHTML='<div class="p">Đang chờ người chơi khác ngồi vào bàn…<br><button data-a="dong">Đứng dậy</button></div>';return}
   const c=dung(v),toi=v.w==cat?'w':'b',luot=c.turn(),cuoi=c.history({verbose:true}).pop();
+  if(v.kq)chonO=null;
   const di_=chonO?c.moves({square:chonO,verbose:true}).map(m=>m.to):[];
   let o='';
   for(let i=0;i<64;i++){
@@ -94,7 +97,7 @@ function veBanCo(){
     o+=`<i class="${lop}" data-o="${sq}"${q?` style="background-image:url(${QUAN[q.color+q.type]})"`:''}></i>`;
   }
   const kq=!v.kq?'':v.kq=='h'?'Hoà!':v.kq==toi?'Bạn thắng!':'Bạn thua!';
-  let p=`<b>${NAMES[doiThu(v)]}</b> (${diem(doiThu(v))}đ)<br>Bạn cầm quân ${toi=='w'?'trắng':'đen'} (${diem(cat)}đ)<hr>`;
+  let p=`<b>${others[doiThu(v)]?.n||farms[doiThu(v)]?.ten||'Đối thủ'}</b> (${diem(doiThu(v))}đ)<br>Bạn cầm quân ${toi=='w'?'trắng':'đen'} (${diem(cat)}đ)<hr>`;
   if(kq)p+=`<b>${kq}</b> ${v.tinh>0?'+':''}${v.tinh}đ<br><button data-a="moi">Ván mới</button>`;
   else{
     p+=(luot==toi?'<b>Đến lượt bạn</b>':'Chờ đối thủ đi…')+(c.in_check()?'<br>Chiếu!':'')+'<br>';
@@ -102,7 +105,7 @@ function veBanCo(){
     p+=`<button data-a="hoa">${v.xin&&v.xin!=toi?'Đồng ý hoà':v.xin?'Đã xin hoà':'Xin hoà'}</button><button data-a="thua">Đầu hàng</button>`;
     if(Date.now()-thay>90000)p+='<br>Đối thủ vắng mặt<br><button data-a="xu">Xử thắng</button>';
   }
-  cv_.innerHTML=`<div class="bc">${o}</div><div class="p">${p}<button data-a="dong">Đóng</button></div>`;
+  cv_.innerHTML=`<div class="bc">${o}</div><div class="p">${p}${v.kq?'<button data-a="dong">Đóng</button></div><button class="x" data-a="dong">X</button>':'</div>'}`;
 }
 cv_.onclick=e=>{
   const t=e.target.closest('[data-o],[data-a],[data-p]');if(!t)return;
